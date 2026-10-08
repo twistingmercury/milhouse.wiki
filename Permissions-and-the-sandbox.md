@@ -41,6 +41,14 @@ With that file, each session gets this argument after `--settings`:
 {"sandbox":{"filesystem":{"denyRead":["~/"]},"enabled":true,"allowUnsandboxedCommands":false,"failIfUnavailable":true}}
 ```
 
+## What the sandbox does not cover
+
+The sandbox applies to Claude's sessions only. alr runs the gates (through
+`sh -c`) and the git commands of a committing run itself, outside the sandbox
+and with your user's rights. A `--commit task` or `--commit run` run also runs
+the repository's git hooks. Check the task file's gates before you run it. See
+[Commit modes](Commit-modes).
+
 ## Where the choice comes from
 
 alr takes the first of these that applies:
