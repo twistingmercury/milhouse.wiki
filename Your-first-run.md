@@ -84,7 +84,8 @@ the full-screen view, which opens in a terminal.
    ```
 
    The view opens with the run folder already set. The Permissions setting
-   reads "skip" because of `--yolo`.
+   reads "skip" because of `--yolo`. The Commit setting reads `none`, so this
+   run makes no git commits. See [Commit modes](Commit-modes).
 
 6. Press `s` to start the run. The view runs both tasks in order: each task
    gets a session, then its gate. The status line above the Task pane shows
@@ -93,7 +94,9 @@ the full-screen view, which opens in a terminal.
    ![The view during a run](images/view-full-running.png)
 
    *The view during the second task. The Tasks pane marks the running task
-   with an arrow, and the Task pane shows its output.*
+   with an arrow, and the Task pane shows its output. The strip in this capture
+   reads `Commit: per task`. The run in this example reads `none`, because it
+   has no `--commit` flag.*
 
    [Reading the screen](Reading-the-screen) describes each part of the view.
 
@@ -110,7 +113,8 @@ the full-screen view, which opens in a terminal.
    ![The full view after a completed loop](images/view-full-finished.png)
 
    *The view after a completed six-task loop. Every task is checked, and each
-   task run in this session has its time.*
+   task run in this session has its time. The strip in this capture reads
+   `Commit: per task`, from a run that committed each task.*
 
 8. Find the logs. Each run writes a folder under `my-run/logs/`, named by the
    time the run started:
