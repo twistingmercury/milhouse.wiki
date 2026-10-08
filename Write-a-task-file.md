@@ -124,6 +124,13 @@ check in `gates` when alr should run it after the session and stop the run if
 it fails. A session cannot always run a check, for example one that needs
 Docker or a host outside its sandbox, so give those checks to a gate.
 
+## Commit and the task file
+
+With `--commit task` or `--commit run`, git must ignore `tasks.yaml`, or the
+file must sit outside the repository. alr rewrites the file after every task, so
+a tracked task file stops the run from starting. The check and the steps for
+each commit mode are in [Commit modes](Commit-modes).
+
 ## Generate a task file with Claude Code
 
 alr bundles a skill, `gralph-docs-writer`, that writes `tasks.yaml` with Claude
@@ -135,7 +142,13 @@ alr --install-skill
 
 The command replaces an earlier copy of the skill and exits. If the skill's
 folder is a symlink or a file, the command stops and asks you to remove it.
-The skill was written for an earlier version of the format in places. For
-example, it tells the writer never to set `shared.gates`, and it names the
-earlier gralph command. Check the file it writes against this page and run the
-dry run before you use it.
+
+The skill's rules differ from this page in places. Check the file it writes
+against this page, and run the dry run before you use it:
+
+- The skill tells the writer never to set `shared.gates`. This page and the
+  examples use `shared.gates`, and alr accepts it.
+- The skill validates with `gralph -t <tasks.yaml> --dry-run`. alr has no `-t`
+  flag. Use `alr -d <folder> --dry-run`.
+- The skill says a sandbox settings file must be ignored by git for a committing
+  run. alr checks only the task file and the `logs/` folder.
