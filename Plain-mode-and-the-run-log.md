@@ -64,9 +64,11 @@ my-run/tasks.yaml is valid
 
 Each gate line gives the timeout the gate would use and where it came from:
 `flag` for `--gate-timeout`, `gate` for the file, or `default` for the 10 minute
-limit. With a sandbox file, a `sandbox settings:` line appears. With `--commit`,
-a `commit:` line shows the repository's root, or says that nothing will be
-committed outside a repository.
+limit. With a sandbox file, a `sandbox settings:` line appears. With `--commit
+task` or `--commit run`, a `commit:` line shows the repository's root, or says
+that nothing will be committed outside a repository. With a committing mode, a
+dirty work tree stops the dry run with the same error as a real run, and the dry
+run exits 1.
 
 If the file holds a failed task, the dry run prints the table with the failed
 task marked, and exits 0. It does not print `is valid`.
@@ -96,13 +98,16 @@ RFC 3339 form, with the local offset, and an `event` field. These are the events
 a real run writes:
 
 - `run_started`: `version`, `tasks_file`, `permissions` (`sandbox` or `skip`),
-  `commit` (true or false). Also `sandbox_settings` and `gate_timeout` when they
-  are set.
+  `commit` (`true` for `--commit task` or `--commit run`, `false` for
+  `--commit none`). Also `sandbox_settings` and `gate_timeout` when they are set.
+  The log does not record which of the two committing modes was chosen.
 - `task_started`: `task` (the id), `name`.
 - `session_finished`: `task`, `state`, `error` (when set), `duration`.
 - `gate_finished`: `task`, `cmd`, `result` (`passed`, `failed`, or
   `timed_out`), `timeout`, `duration`.
-- `committed`: `task`, `hash`. Written only with `--commit`.
+- `committed`: `task`, `hash`. Written for each commit. With `--commit task`
+  there is one per task. With `--commit run` there is one, and its `task` is the
+  last task that ran.
 - `task_finished`: `task`, `state`, `error` (when set), `duration`.
 - `run_finished`: `result` (`completed`, `failed`, or `stopped`), `error` (when
   set), `duration`.
@@ -110,7 +115,7 @@ a real run writes:
 A `run_started` line from a real run, with the path shortened to `<folder>`:
 
 ```json
-{"time":"2026-10-08T11:12:01-05:00","event":"run_started","version":"0.0.9","tasks_file":"<folder>/tasks.yaml","permissions":"skip","commit":false}
+{"time":"2026-10-08T14:02:15-05:00","event":"run_started","version":"0.0.10","tasks_file":"<folder>/tasks.yaml","permissions":"skip","commit":false}
 ```
 
 Durations are written as `3ms`, `1.001s`, and so on.
@@ -124,7 +129,9 @@ local time, `HH:MM:SS`, then the text:
 - A `→ gate <command>` line when a gate starts, with the first line of the
   command.
 - The gate's own stdout and stderr lines.
-- With `--commit`, a `→ commit <task name>` line and git's output lines.
+- With `--commit task`, a `→ commit <task name>` line and git's output lines.
+  With `--commit run`, these lines go to the log of the last task that ran,
+  because the run's commit comes after that task.
 
 A real log from the gate-failure example:
 
@@ -142,19 +149,22 @@ The stdout and stderr lines can interleave, so read them in order of time.
 ## Exit codes
 
 - `0`: The run completed, or every task was already completed. A dry run exits
-  0 for a valid file.
+  0 for a valid file, and also when the file holds a failed task.
 - `1`: An error. This covers a missing or conflicting flag, an invalid task
-  file, a failed task, a stopped run, and a `--commit` that git refuses.
-- `2`: A command-line syntax error, such as an unknown flag.
+  file, a failed task, a stopped run, and a commit that a repository check or git
+  refuses.
+- `2`: A command-line syntax error, such as an unknown flag, a bare `--commit`,
+  or a `--commit` value other than `none`, `task`, or `run`. See
+  [Command-line reference](Command-line-reference).
 
 Stopping a run with SIGTERM or Ctrl-C exits 1 and records `"result":"stopped"`
 in `run_finished`.
 
 ## Commit and the log folder
 
-With `--commit`, git must ignore the task file and the `logs/` folder. Otherwise
-the run refuses to start. The `logs/` folder holds the output of every session,
-so it must not be committed by accident:
+With `--commit task` or `--commit run`, git must ignore the task file and the
+`logs/` folder. Otherwise the run refuses to start. The `logs/` folder holds the
+output of every session, so it must not be committed by accident:
 
 ```text
 error: --commit needs the log directory ignored by git or outside the repository: run/logs
@@ -172,7 +182,9 @@ The same applies to the task file, which alr rewrites after each task:
 error: --commit needs the task file ignored by git or outside the repository: run/tasks.yaml
 ```
 
-Commit mode also needs a clean work tree when the run starts.
+A committing run also needs a clean work tree when it starts. See
+[Commit modes](Commit-modes) for every check and for how to continue after a
+failed or stopped run.
 
 ## Related
 
