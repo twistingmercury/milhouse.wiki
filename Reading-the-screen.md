@@ -10,11 +10,15 @@ the panes, and the status line.
 ![The strip and the menu row during a run](images/view-strip-and-menu.png)
 
 *The strip, with the Commit, Permissions, and Logging settings and the Start
-button, above the menu row.*
+button, above the menu row. This capture was taken with the Commit dropdown at
+`per task`, which v0.0.9 showed by default. In v0.0.10 the dropdown starts at
+`none`.*
 
-- **Commit.** Chooses what a `--commit` run does: after each task, or once
-  after all tasks. Outside a git work tree the dropdown is off, and a note says
-  that nothing will be committed.
+- **Commit.** Chooses what the run commits: `none` (the default), `per task`
+  (`--commit task`), or `after all` (`--commit run`). It starts from the
+  `--commit` flag and locks when the run starts. If you choose `per task` or
+  `after all` outside a git work tree, a note says that nothing will be
+  committed. See [Commit modes](Commit-modes).
 - **Permissions.** Shows the choice: `sandbox`, `skip`, or `not chosen`. See
   [Permissions and the sandbox](Permissions-and-the-sandbox).
 - **Logging.** `on` writes the run's log folder. `off` writes none. The dropdown
