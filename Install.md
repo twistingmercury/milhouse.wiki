@@ -1,0 +1,63 @@
+# Install alr
+
+This page builds the alr wheel from the repository and installs it as a uv
+tool, so `alr` is on your PATH.
+
+## Requirements
+
+- Python 3.12 or later. The project's `requires-python` is `>=3.12`.
+- [uv](https://docs.astral.sh/uv/), which installs the tool.
+- Docker, for `make build`. The build runs the unit tests and the end-to-end
+  tests in containers.
+- The `claude` CLI (Claude Code) on your PATH, for real runs. A dry run does not
+  start it.
+- Git, only if you use `--commit`.
+- Linux or macOS. alr uses Unix process groups and does not run on Windows.
+
+## Steps
+
+1. Check out the release tag in a clone of the repository:
+
+   ```sh
+   git checkout v0.0.9
+   ```
+
+2. Build the wheel from the repository root:
+
+   ```sh
+   make build
+   ```
+
+   The build stamps the version from the newest git tag. The wheel is written
+   to `dist/`, for example `dist/alr-0.0.9-py3-none-any.whl`.
+
+3. Install the wheel as a uv tool:
+
+   ```sh
+   make install
+   ```
+
+   This runs `uv tool install dist/alr-*.whl --force`. Running it again
+   replaces the installed copy.
+
+4. Check the install:
+
+   ```sh
+   alr --version
+   ```
+
+   ```text
+   alr version: 0.0.9
+   ```
+
+   Run `alr --help` to list every flag. The flags are also covered in the
+   pages linked from [Home](Home).
+
+If the shell reports that `alr` is not found, uv's tool directory is not on
+your PATH. Run `uv tool update-shell` and open a new shell.
+
+To remove alr, run `make uninstall` from the repository root.
+
+## Next
+
+Continue with [Your first run](Your-first-run).
