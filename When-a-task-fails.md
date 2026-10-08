@@ -55,7 +55,8 @@ failure where it happened.*
 ![The strip after a failed run, with Start greyed out](images/view-failed-strip-and-menu.png)
 
 *After a run ends, Start is greyed out. Folder, Permissions, and Reset are also
-greyed out for the rest of that session.*
+greyed out for the rest of that session. The strip in this capture reads
+`Commit: per task`. In v0.0.10 the Commit dropdown starts at `none`.*
 
 ## What to read
 
@@ -94,8 +95,8 @@ skip a task, delete it from the file.
 
 ## Reset and run again
 
-A file that holds a failed task cannot start a run. alr refuses it with this
-output, which lists the failed tasks first:
+A file that holds a failed task cannot start a run. alr refuses it and prints
+every task, with the failed ones marked:
 
 ```text
 Some tasks failed previous runs:
@@ -106,7 +107,8 @@ Some tasks failed previous runs:
 error: fix the failed tasks and set their state to pending before running
 ```
 
-Terminal color codes are left out of this output. The exit code is 1.
+The output also contains color codes, which this page leaves out. The exit
+code is 1.
 
 To reset failed tasks, pick one of these:
 
@@ -129,26 +131,27 @@ session made.
 
 ## Work left in the tree
 
-A failed task's changes stay in the work tree. alr does not revert them. With
-`--commit`, alr commits only completed tasks, so the failed task's changes stay
-uncommitted. In this example, the session wrote `work.txt`, and the gate failed:
-
-```text
-?? work.txt
-```
-
-The next `--commit` run refuses to start until the work tree is clean:
+A failed or stopped task leaves its changes in the work tree. alr does not
+revert them. With `--commit task` or `--commit run`, the next committing run
+refuses to start until the work tree is clean. For example, a failed task in
+`task` mode can leave `work.txt`:
 
 ```text
 error: --commit needs a clean work tree; commit, stash, or remove:
 ?? work.txt
 ```
 
-Decide what to keep, then commit it, stash it, or remove it. Then reset the task
-and run again.
+The steps depend on the mode. In `task` mode, only the failed or interrupted
+task's files need discarding. In `run` mode, the work tree also holds the work
+of every task that completed in the run, and that work must be committed by
+hand. Do not stash or clean it. Follow the steps for your mode in
+[Commit modes](Commit-modes#after-a-failed-or-stopped-run). They also cover the
+reset.
 
 ## Related
 
+- [Commit modes](Commit-modes) gives the steps after a failed or stopped
+  committing run.
 - [Reading the screen](Reading-the-screen) describes each part of the view.
 - [Plain mode and the run log](Plain-mode-and-the-run-log) describes the logs
   and the exit codes.
