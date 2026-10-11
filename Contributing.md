@@ -48,7 +48,7 @@ Available targets:
 - `make install` installs `dist/alr-*.whl` as a uv tool. `make uninstall`
   removes it.
 
-The `test` help text mentions `make e2e`, but v0.0.10 has no `e2e` target.
+The `test` help text mentions `make e2e`, but v0.1.0 has no `e2e` target.
 The end-to-end tests run as part of `make build`.
 
 For a development checkout, the README's Quick Start has the commands to sync
@@ -89,7 +89,7 @@ ruff rules.
 2. Open a pull request into `develop`.
 3. The project owner pushes branches and tags releases.
 
-Each release has a version tag such as `v0.0.10`, a `CHANGELOG.md` entry in
+Each release has a version tag such as `v0.1.0`, a `CHANGELOG.md` entry in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and a version
 bump commit. The version in `pyproject.toml` is not the release version: the
 build sets it from the newest tag.

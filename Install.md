@@ -20,7 +20,7 @@ tool, so `alr` is on your PATH.
 1. Check out the release tag in a clone of the repository:
 
    ```sh
-   git checkout v0.0.10
+   git checkout v0.1.0
    ```
 
 2. Build the wheel from the repository root:
@@ -30,7 +30,7 @@ tool, so `alr` is on your PATH.
    ```
 
    The build stamps the version from the newest git tag. The wheel is written
-   to `dist/`, for example `dist/alr-0.0.10-py3-none-any.whl`.
+   to `dist/`, for example `dist/alr-0.1.0-py3-none-any.whl`.
 
 3. Install the wheel as a uv tool:
 
@@ -48,7 +48,7 @@ tool, so `alr` is on your PATH.
    ```
 
    ```text
-   alr version: 0.0.10 linux/x86_64
+   alr version: 0.1.0 linux/x86_64
    ```
 
    The line shows the version, then the operating system and the architecture.

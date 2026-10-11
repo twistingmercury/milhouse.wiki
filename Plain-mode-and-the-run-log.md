@@ -125,7 +125,7 @@ a real run writes:
 A `run_started` line from a real run, with the path shortened to `<folder>`:
 
 ```json
-{"time":"2026-10-08T14:02:15-05:00","event":"run_started","version":"0.0.10","tasks_file":"<folder>/tasks.yaml","permissions":"skip","commit":"none"}
+{"time":"2026-10-08T14:02:15-05:00","event":"run_started","version":"0.1.0","tasks_file":"<folder>/tasks.yaml","permissions":"skip","commit":"none"}
 ```
 
 Durations are written as `3ms`, `1.001s`, and so on.

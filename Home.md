@@ -12,7 +12,7 @@ Gates & commits pane lists gate results, and the Task pane follows the running
 task's output. The strip in this capture reads `Commit: per task`. In v0.0.10
 the Commit dropdown starts at `none`.*
 
-This wiki documents alr v0.0.10.
+This wiki documents alr v0.1.0.
 
 ## Where to start
 
