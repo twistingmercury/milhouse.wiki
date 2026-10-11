@@ -99,6 +99,9 @@ alr refuses to run a file with any of these problems, and names the problem:
 - A `gates` key inside a task.
 - A duplicate `id`, or a duplicate `name`.
 - An empty `tasks` list.
+- A task `name` that spans more than one line, or that contains a control
+  character. A tab is allowed. The name becomes a commit subject, and a control
+  character breaks the git call or garbles the log.
 - A `timeout` that is not a duration string.
 
 Check a file without running it:
