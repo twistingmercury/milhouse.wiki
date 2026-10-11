@@ -72,6 +72,9 @@ The first column shows each task's state:
 - `▶`: running now.
 - `✔`: completed.
 - `✖`: failed.
+- `●`: passed its gates and waits for the commit. Only `run` mode has this
+  state. If the run ends without the commit, the row returns to `·`. A failed
+  commit marks the last such row `✖`.
 
 The view moves the highlight to the running task. Move the cursor with the
 arrow keys to read another task's output in the Task pane.
@@ -133,7 +136,13 @@ Press Ctrl-C, or the stop button, to stop a run. The first press cancels the
 task that is running. Nothing is saved for that task, so the next run starts it
 again. A commit that is under way gets a short grace period to finish cleanly.
 
-A second Ctrl-C exits the view at once.
+A second press while the stop is under way does not exit at once. The view
+waits, for about three seconds at most, for the stop to finish, then exits.
+
+The view exits with the same codes as plain mode. A stop by Ctrl-C exits 130.
+A stop by SIGTERM, such as `kill` from another terminal, exits 143. A stop that
+lands after a commit has landed still saves the tasks that commit covers, so the
+rows show them as completed. Rows that were not saved return to pending.
 
 ## The summary pop-up
 

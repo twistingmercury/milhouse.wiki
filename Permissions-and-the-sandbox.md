@@ -53,13 +53,13 @@ the repository's git hooks. Check the task file's gates before you run it. See
 
 alr takes the first of these that applies:
 
-1. `--sandbox-settings <file>` and `--yolo` together: an error, exit 1.
+1. `--sandbox-settings <file>` and `--yolo` together: an error, exit 2.
 2. `--yolo`: no sandbox. It wins over a sandbox file in the run folder.
 3. `--sandbox-settings <file>`: the sandbox with that file. It wins over the
    run folder's sandbox file.
 4. `<folder>/sandbox.json`: when it exists and no flag is given, the run is
    sandboxed with that file.
-5. None of these: in plain mode the run stops with an error, exit 1. In the
+5. None of these: in plain mode the run stops with an error, exit 2. In the
    full-screen view a dialog asks.
 
 A dry run needs no choice and starts no session.

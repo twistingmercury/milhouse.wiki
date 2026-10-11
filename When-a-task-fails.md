@@ -1,7 +1,8 @@
 # When a task fails
 
 A task fails when its session reports `failed`, when a session produces no
-valid result line, or when a gate fails or times out. alr then stops the run,
+valid result line, when a gate fails or times out, or when its commit fails
+(see [A failed commit](#a-failed-commit)). alr then stops the run,
 marks the task `failed`, and saves the reason. alr makes one attempt per task
 per run and never retries on its own.
 
@@ -58,6 +59,45 @@ failure where it happened.*
 greyed out for the rest of that session. The strip in this capture reads
 `Commit: per task`. In v0.0.10 the Commit dropdown starts at `none`.*
 
+## A failed commit
+
+With `--commit task` or `--commit run`, a task whose gates pass still fails when
+git will not commit its work. The run exits 4, and the task is `failed` with the
+reason. The reason is the first line of git's output, or of the hook's output:
+
+```text
+error: loop error: task 2: Add the second file failed: commit failed: <first line of git's output>
+```
+
+The full output is in `task-N.log`. In `run` mode the message names no task,
+because the one commit covers every task that ran:
+
+```text
+error: loop error: commit failed: <first line of git's output>
+```
+
+A failed commit leaves its work staged in `task` mode. The check before each
+commit can fail instead, when git can see the task file or the log folder. Then
+nothing is staged, and the reason is `commit failed: task file visible: <path>`
+or `commit failed: log folder visible: <logs dir>`. Either way the work is still
+uncommitted, so clean up before you run again. See
+[Commit modes](Commit-modes#after-a-failed-or-stopped-run).
+
+### A save fails after a commit
+
+If the commit lands and alr then cannot save `tasks.yaml`, the run exits 4, and
+the error names the commit:
+
+```text
+error: loop error: commit <hash> was made but tasks.yaml was not updated; mark the tasks it covers completed before rerunning: <reason>
+```
+
+This happens in `task` and `run` mode, and after a stop too: the 4 replaces the
+stop's 130 or 143. The commit exists, but the file still says `pending`, so a
+plain rerun would do that work again. Set the `state` of each task the commit
+covers to `completed` in `tasks.yaml`, then run again. In `run` mode the commit
+body lists those tasks. In `task` mode the commit's subject is the task's name.
+
 ## What to read
 
 Read these in order:
@@ -104,11 +144,11 @@ Some tasks failed previous runs:
    --  ---------  ----
 ❌  1  FAILED     Create hello.txt  ← Needs review!
     2  PENDING    Add a second line to hello.txt
-error: fix the failed tasks and set their state to pending before running
+error: refused: failed-tasks: fix the failed tasks and set their state to pending before running
 ```
 
-The output also contains color codes, which this page leaves out. The exit
-code is 1.
+The table goes to stdout, and the `error:` line to stderr. The output also
+contains color codes, which this page leaves out. The exit code is 3.
 
 To reset failed tasks, pick one of these:
 
@@ -119,7 +159,10 @@ To reset failed tasks, pick one of these:
   alr -d <folder> --yolo --plain --reset-failed
   ```
 
-  `--reset-failed` cannot be combined with `--dry-run`.
+  `--reset-failed` cannot be combined with `--dry-run`. alr saves the reset
+  only after the repository checks and the log folder have passed. If the save
+  fails, the run is refused with `task-file-unwritable` and exits 3, and the
+  file is left as it was.
 
 - Full-screen view: press `r` before the run. The view asks first, then sets
   every failed task back to `pending`. The reset is not available in the same
@@ -132,21 +175,31 @@ session made.
 ## Work left in the tree
 
 A failed or stopped task leaves its changes in the work tree. alr does not
-revert them. With `--commit task` or `--commit run`, the next committing run
-refuses to start until the work tree is clean. For example, a failed task in
-`task` mode can leave `work.txt`:
+revert them. What to do next depends on the commit mode:
+
+- `none`: alr never runs git, so the tree is not checked and nothing needs
+  discarding. Fix the cause, reset with `--reset-failed` if a task failed, and
+  run again. The failed task's edits stay, and the next session sees them.
+- `task`: each earlier task is already committed. Only the failed or
+  interrupted task's files need discarding. A failed commit leaves them staged,
+  so unstage them first.
+- `run`: nothing is committed and nothing is completed. The work tree holds the
+  work of every task that ran in this run, not only the failed or interrupted
+  one. The tree was clean when the run started, so all of that work came from
+  this run. Discard all of it, then run again. Do not commit it by hand: its
+  tasks are still `pending`, so a commit would be redone by the next run.
+
+With `--commit task` or `--commit run`, the next committing run refuses to
+start until the work tree is clean:
 
 ```text
-error: --commit needs a clean work tree; commit, stash, or remove:
+error: refused: dirty-tree: --commit needs a clean work tree; commit, stash, or remove:
 ?? work.txt
 ```
 
-The steps depend on the mode. In `task` mode, only the failed or interrupted
-task's files need discarding. In `run` mode, the work tree also holds the work
-of every task that completed in the run, and that work must be committed by
-hand. Do not stash or clean it. Follow the steps for your mode in
-[Commit modes](Commit-modes#after-a-failed-or-stopped-run). They also cover the
-reset.
+The exact commands, the `--reset-failed` call for each mode, and a caution about
+the task file and the logs folder are in
+[Commit modes](Commit-modes#after-a-failed-or-stopped-run).
 
 ## Related
 

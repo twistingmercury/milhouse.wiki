@@ -34,11 +34,15 @@ this order:
 2. Check that git ignores the task file, or that the task file is outside the
    repository. alr rewrites the task file after every task, so it must never be
    committed.
-3. Check that git ignores the run's `logs/` folder, or that the folder is
+3. Take the repository's commit lock. Another committing run in the same
+   repository makes this one stop. See [Commit safety](#commit-safety).
+4. Check that git ignores the run's `logs/` folder, or that the folder is
    outside the repository.
-4. Check that the work tree is clean. Untracked files count as changes.
+5. Check that the work tree is clean. Untracked files count as changes.
 
-A run stops at the first check that fails and exits 1.
+A run stops at the first check that fails. It prints
+`error: refused: <reason>: <message>` and exits 3. The reasons are listed in
+[Command-line reference](Command-line-reference#refusal-reasons).
 
 ### Ignore the task file and the logs
 
@@ -67,23 +71,29 @@ git commit -m "Stop tracking the task file"
 
 ### Refusals
 
-These are the messages from a real run that a check refused. Each one exits 1.
+These are the messages from a real run that a check refused. Each one exits 3.
 
 ```text
-error: --commit needs the task file ignored by git or outside the repository: run/tasks.yaml
+error: refused: task-file-visible: --commit needs the task file ignored by git or outside the repository: run/tasks.yaml
 ```
 
 ```text
-error: --commit needs the log directory ignored by git or outside the repository: run/logs
+error: refused: log-folder-visible: --commit needs the log directory ignored by git or outside the repository: run/logs
 ```
 
 ```text
-error: --commit needs a clean work tree; commit, stash, or remove:
+error: refused: dirty-tree: --commit needs a clean work tree; commit, stash, or remove:
 ?? notes.txt
 ```
 
 The clean-tree message lists each changed file. The paths are relative to the
 repository root.
+
+```text
+error: refused: locked: another alr run is committing in this repository
+```
+
+The `locked` refusal is covered in [Commit safety](#commit-safety).
 
 ### The repository is the one around the current directory
 
@@ -102,6 +112,77 @@ alr -d <folder> --yolo --plain --commit task
 Do not run `git clean -fdx` in the repository. The `-x` option also deletes
 ignored files, which include the task file and the logs. To remove untracked
 files, use `git clean -fd`, which leaves ignored files alone.
+
+## Commit safety
+
+A committing run has three guards beyond the checks above. They keep a second
+committing run out of the repository, and they keep git from committing the
+work of a run after alr has gone. They do not cover every case; see
+[Limits](#limits).
+
+### One committing run per repository
+
+A committing run takes an exclusive lock on `alr.lock` in the repository's git
+directory, usually `.git/alr.lock`, and holds it until the run ends. A linked
+worktree has its own git directory, so it has its own lock. A second committing
+run is refused with `locked` and exits 3, in plain mode or in the view. The lock
+is taken after the task file check and before the log folder and clean tree
+checks, because a run that holds the lock leaves the tree dirty.
+
+The kernel holds the lock, not the file. It is released when alr dies, even by
+SIGKILL, so a killed run never leaves a stuck lock. The `alr.lock` file a run
+leaves behind is not a lock, and you can delete it.
+
+`--commit none` runs take no lock. A dry run with `--commit task` or
+`--commit run` only looks at the lock. See [Limits](#limits).
+
+### The ignore rules are checked again before each `git add`
+
+A task's own commands can edit `.gitignore`, and `git add -A` takes no
+exclusions. Right before every `git add`, alr checks again that git still
+ignores the task file and the `logs/` folder. If git can see either one, nothing
+is staged, the task is `failed` with `commit failed: task file visible: <path>`
+or `commit failed: log folder visible: <logs dir>`, and the run exits 4. The
+check covers every run folder under `logs/`, including older runs'. In `run`
+mode it runs once, before the one commit. If git cannot answer the check, the
+task fails with git's message.
+
+### git runs in its own session
+
+The `git add` and `git commit` that alr starts have no controlling terminal. A
+program that prompts on `/dev/tty`, such as a signing program, fails instead of
+waiting for a person. A program that opens a terminal by path (`GPG_TTY`), or a
+GUI pinentry through gpg-agent, is not stopped by this and can still wait. A
+Stop still ends it.
+
+On Linux, the kernel also sends SIGTERM to those git processes if alr dies, even
+by SIGKILL. git then removes its index lock, and no `git add` or `git commit`
+that alr started lands after alr is gone. On other platforms there is no such
+stop: a SIGKILL of alr during a commit can still let that commit land.
+
+### Limits
+
+The guards above do not cover these cases:
+
+- The kernel signal reaches only the `git add` and `git commit` that alr starts.
+  The hooks git runs, the gates, and the Claude sessions do not get it. After a
+  SIGKILL of alr they can keep running, and one still running can write into a
+  later run's commits once the lock is free. Prefer Ctrl-C or SIGTERM, which lets
+  alr stop them. After a SIGKILL, check that nothing is still running before you
+  rerun.
+- A SIGKILL while a post-commit hook runs can leave a commit that `tasks.yaml`
+  does not record. The task still says `pending`, so the next run redoes it. A
+  commit that landed before the hook finished is not recorded.
+- The lock stops only another committing run. A `--commit none` run in the same
+  work tree is not stopped, and what it writes can be committed by the other run.
+- The check before each commit covers the task file and the `logs/` folder only.
+  Another ignored file that a task un-ignores, such as `.env` or build output, is
+  staged by `git add -A` and committed. A pre-commit hook that edits `.gitignore`
+  and runs `git add` after the check is not caught either.
+- A dry run with a commit mode takes a brief shared lock. A real run that starts
+  at that instant can be refused `locked`, so rerun it.
+- git 2.13 or newer is required. alr runs `git rev-parse --absolute-git-dir`,
+  and an older git refuses every committing run with `git-error`.
 
 ## What the commits look like
 
@@ -143,7 +224,9 @@ commit: <repository-root>
 <folder>/tasks.yaml is valid
 ```
 
-A dirty work tree stops a dry run too, with the same error and exit 1.
+A dry run is refused the same way as a real run: a dirty work tree, a task file
+or log folder that git can see, or a lock that another run holds stops it with
+`error: refused:` and exit 3.
 
 ## The full-screen view
 
@@ -196,6 +279,12 @@ the files of the failed or interrupted task.
    tracked files. `git clean -fd` deletes untracked files that git does not
    ignore, so the ignored task file and `logs/` stay.
 
+   If the error is `commit failed: task file visible` or `commit failed: log
+   folder visible`, the task changed an ignore rule. Then `git status` lists the
+   task file or the logs as new files. Restore the ignore rule first (for
+   example `git restore .gitignore`), then run `git status --short` again. A
+   `git clean -fd` before that deletes the task file or the run's logs.
+
 3. Run again. Add `--reset-failed` after a failure. Add nothing after a stop:
 
    ```sh
@@ -205,21 +294,17 @@ the files of the failed or interrupted task.
 If you skip step 2, the run refuses to start:
 
 ```text
-error: --commit needs a clean work tree; commit, stash, or remove:
+error: refused: dirty-tree: --commit needs a clean work tree; commit, stash, or remove:
 ?? partial-2.txt
 ```
 
 ### Continue after a failure or stop in `run` mode
 
-In `run` mode nothing is committed until the last task completes. The leftovers
-hold the work of every task that completed in this run, not only the failed or
-interrupted one. Do not stash, restore, or clean them:
-
-- `git clean -fd` deletes the completed tasks' files for good.
-- `git stash` moves them out of the work tree. The next run commit does not
-  contain them, and you have to restore them by hand.
-
-Commit the completed work yourself first:
+In `run` mode nothing is committed, and no task is marked `completed`, until the
+run's one commit lands. A failed or stopped run therefore leaves no completed
+task. The failed task is `failed`, and every other task that ran is `pending`.
+The leftovers are all of this run's work, and the tree was clean when the run
+started, so discard all of it:
 
 1. List the leftovers:
 
@@ -227,38 +312,26 @@ Commit the completed work yourself first:
    git status --short
    ```
 
-2. Delete only the failed or interrupted task's files, by name. Keep the
-   completed tasks' files:
+   If the output lists the task file or the logs folder, the ignore-rule caution
+   in the `task` steps above applies: restore the rule before you clean.
+
+2. Discard them:
 
    ```sh
-   rm partial-2.txt
+   git reset
+   git restore .
+   git clean -fd
    ```
 
-3. Commit everything that is left, by hand, with a message of your choice:
-
-   ```sh
-   git add -A
-   git commit -m "<message>"
-   ```
-
-   This commit takes every file in the work tree, so step 2 must remove each
-   partial file you do not want.
-
-4. Run again. Add `--reset-failed` after a failure. Add nothing after a stop:
+3. Run again. Add `--reset-failed` after a failure. Add nothing after a stop:
 
    ```sh
    alr -d <folder> --yolo --plain --commit run --reset-failed
    ```
 
-The hand commit holds the earlier work. The run commit holds only the tasks
-that ran in this run. For a failed task 2 and a completed task 1, the history
-looks like this:
-
-```text
-55e7573 alr: 1 task completed
-1acd728 Add the first file by hand
-9de2b0e Start the project
-```
+Tasks completed by an earlier run stay completed. Their work is in that run's
+commit, so this run starts with the first task that is still `pending`. A long
+run that fails late is repeated from its first task.
 
 ## Related
 

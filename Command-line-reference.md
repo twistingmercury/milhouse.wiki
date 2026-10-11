@@ -70,19 +70,57 @@ accepted) are usage errors. Each exits 2.
 
 ## Exit codes
 
-- `0`: success. This covers a run in which every task completed, a run in which
-  every task was already completed, a dry run of a valid file (including a file
-  that holds a failed task), `--version`, `--help`, and a successful
-  `--install-skill`.
-- `1`: an error in the startup checks, in the run, or in a commit. Examples: a
-  missing `-d` in plain mode, both `--sandbox-settings` and `--yolo`,
-  `--reset-failed` with `--dry-run`, a bad `--gate-timeout`, a failed task, a
-  stopped run, and a commit that a repository check refused.
-- `2`: a command-line syntax error, found before alr checks anything else. Examples:
-  an unknown flag, a flag with no value, and a `--commit` value other than
-  `none`, `task`, or `run`.
+- `0`: success. Every task completed, or every task was already completed. A
+  dry run of a valid file with no failed task. Also `--version`, `--help`, and a
+  successful `--install-skill`.
+- `1`: a task or gate failed, or the run hit an error after it started, such as
+  a save of the task file that failed mid-run. The `error:` line names it.
+- `2`: usage error, found before alr looks at the repository. Examples: an
+  unknown flag, a flag with no value, a `--commit` value other than `none`,
+  `task`, or `run`, a missing `-d` in plain mode or a dry run, a run folder with
+  no `tasks.yaml`, both `--sandbox-settings` and `--yolo`, or neither of them in
+  plain mode, `--reset-failed` with `--dry-run`, and a bad `--gate-timeout`.
+- `3`: refused to start. Nothing ran, no run log was written, and the task file
+  is as it was. The first stderr line names the reason.
+- `4`: a commit failed, or the check before a commit found a task file or log
+  folder that git can see. The task is `failed`.
+- `130`: stopped by SIGINT (Ctrl-C).
+- `143`: stopped by SIGTERM.
 
-A bad flag exits 2. Almost every other error exits 1.
+A failed save after a commit that landed exits 4 in every commit mode. After a
+stop, that 4 replaces the stop's 130 or 143. See
+[When a task fails](When-a-task-fails).
+
+A bad flag exits 2. A task that fails exits 1.
+
+## Refusal reasons
+
+A refusal's first stderr line has this form:
+
+```text
+error: refused: dirty-tree: --commit needs a clean work tree; commit, stash, or remove:
+```
+
+The reason is one of these words. The text after it is the message.
+
+- `dirty-tree`: a committing run found uncommitted changes. Untracked files
+  count.
+- `task-file-visible`: a committing run found the task file visible to git.
+- `log-folder-visible`: a committing run found the run's log folder visible to
+  git.
+- `locked`: another committing run holds this repository's commit lock.
+- `failed-tasks`: the task file holds a failed task. The table prints first.
+- `invalid-task-file`: the task file cannot be read, parsed, or validated.
+- `invalid-sandbox-settings`: the sandbox settings file is unreadable or
+  invalid.
+- `log-unwritable`: the run log folder cannot be created or opened.
+- `task-file-unwritable`: saving the task file at startup failed. This is the
+  `--reset-failed` reset, or, in the view, the gates it saves when it starts.
+- `git-error`: git failed while alr checked the repository, or alr could not
+  open or lock `alr.lock`.
+
+A dry run is refused with the same reasons and the same exit 3 as a real run.
+See [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 ## `--version`
 
