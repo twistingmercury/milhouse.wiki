@@ -9,16 +9,14 @@ the panes, and the status line.
 
 ![The strip and the menu row during a run](images/view-strip-and-menu.png)
 
-*The strip, with the Commit, Permissions, and Logging settings and the Start
-button, above the menu row. This capture was taken with the Commit dropdown at
-`per task`, which v0.0.9 showed by default. In v0.0.10 the dropdown starts at
-`none`.*
+*The strip and the menu row. This capture predates v0.1.1: it shows a Commit
+dropdown, which no longer exists, and a `(g)ates` button, which is now
+`(a)ctions`.*
 
-- **Commit.** Chooses what the run commits: `none` (the default), `per task`
-  (`--commit task`), or `after all` (`--commit run`). It starts from the
-  `--commit` flag and locks when the run starts. If you choose `per task` or
-  `after all` outside a git work tree, a note says that nothing will be
-  committed. See [Commit modes](Commit-modes).
+The strip holds the Permissions and Logging settings and the Start button.
+There is no Commit setting: a commit is an action in the task file. See
+[Actions](Actions).
+
 - **Permissions.** Shows the choice: `sandbox`, `skip`, or `not chosen`. See
   [Permissions and the sandbox](Permissions-and-the-sandbox).
 - **Logging.** `on` writes the run's log folder. `off` writes none. The dropdown
@@ -38,8 +36,9 @@ is visible.
   button becomes the stop button.
 - `f`, **(f)older**: opens the run folder dialog. Greyed out during a run.
 - `p`, **(p)ermissions**: opens the permissions dialog. Greyed out during a run.
-- `g`, **(g)ates**: opens the gates dialog. Gates are written to `tasks.yaml`
-  when you press Start. Does nothing during a run.
+- `a`, **(a)ctions**: opens the Actions dialog, which holds two lists, "After
+  each task" and "After the run". The actions are written to `tasks.yaml` when
+  you press Start. Does nothing during a run.
 - `r`, **(r)eset**: asks, then sets failed tasks back to pending. Greyed out
   during a run.
 - `t`, **(t)asks**: shows `tasks.yaml`, read-only. Works at any time.
@@ -54,8 +53,8 @@ view stays open after the run so you can read the result, and the Tasks and Task
 panes stay as they were. Press `q` to quit.
 
 Dialogs are for choosing and checking values. The Folder and Permissions
-dialogs apply their answer when you press OK. In the Gates dialog, Add and
-Remove change a list, and Done keeps it. Nothing from the Gates dialog is written
+dialogs apply their answer when you press OK. In the Actions dialog, Add and
+Remove change a list, and Done keeps it. Nothing from the Actions dialog is written
 to `tasks.yaml` until you press Start. Cancel, or Esc, leaves the setting as it
 was.
 
@@ -72,9 +71,6 @@ The first column shows each task's state:
 - `▶`: running now.
 - `✔`: completed.
 - `✖`: failed.
-- `●`: passed its gates and waits for the commit. Only `run` mode has this
-  state. If the run ends without the commit, the row returns to `·`. A failed
-  commit marks the last such row `✖`.
 
 The view moves the highlight to the running task. Move the cursor with the
 arrow keys to read another task's output in the Task pane.
@@ -85,21 +81,23 @@ arrow keys to read another task's output in the Task pane.
 same loop finished them. The view shows an already completed task without a
 time. Tasks 3 to 6 ran in this session and keep their times.*
 
-## The Gates & commits pane
+## The Actions pane
 
 ![The Gates & commits pane during a run](images/view-gates-pane.png)
 
-*Each gate result, with its time, and a commit line after each commit. The task
-number comes first.*
+*This capture predates v0.1.1. It shows the Gates & commits pane, which is now
+the Actions pane, with commit lines that no longer appear. The task number comes
+first on each line.*
 
-Each gate line starts with the task number, then a mark, the command, and its
-time. The marks are `✔` for a passed gate, `✖` for a failed gate, and `⏱` for a
-gate that timed out. After a commit, the pane shows `<task>. commit <hash>` with
-the first seven characters of the commit hash.
+Each action line starts with the task number, then a mark, the command, and its
+time. The marks are `✔` for a passed action, `✖` for a failed action, and `⏱`
+for an action that timed out. The pane shows action results only. alr no longer
+sees a commit, so it shows no commit hashes; git's own output is in the log.
 
 ![The Gates & commits pane after a six-task loop](images/view-completed-gates-pane.png)
 
-*Each completed task shows its gate results, then a commit line.*
+*This capture predates v0.1.1. It shows gate results and commit lines under the
+old pane name.*
 
 ## The status line
 
@@ -110,7 +108,8 @@ the first seven characters of the commit hash.
 The status line says where the run is. Its parts are, in order:
 
 1. `task n of N`: the task that is running, out of the pending tasks at Start.
-2. The step: `session`, `gate k of M: <command>`, or `commit`.
+2. The step: `session` or `action k of M: <command>`, where M is the number of
+   `after_task` actions.
 3. The step's time.
 4. `run <time>`: the time since Start.
 
@@ -127,22 +126,21 @@ cut with `…` so the times still show.
 
 The Task pane follows the running task. Its title names the task it shows, such
 as `Task: 2 <name>`. It shows the last 5,000 lines of a task, and the run log
-keeps every line. A gate's command appears as `→ gate <command>`, and its output
+keeps every line. An action's command appears as `→ action <command>`, and its output
 follows it.
 
 ## Stop
 
 Press Ctrl-C, or the stop button, to stop a run. The first press cancels the
 task that is running. Nothing is saved for that task, so the next run starts it
-again. A commit that is under way gets a short grace period to finish cleanly.
+again.
 
 A second press while the stop is under way does not exit at once. The view
 waits, for about three seconds at most, for the stop to finish, then exits.
 
 The view exits with the same codes as plain mode. A stop by Ctrl-C exits 130.
-A stop by SIGTERM, such as `kill` from another terminal, exits 143. A stop that
-lands after a commit has landed still saves the tasks that commit covers, so the
-rows show them as completed. Rows that were not saved return to pending.
+A stop by SIGTERM, such as `kill` from another terminal, exits 143. Rows
+for tasks that were not saved return to pending.
 
 ## The summary pop-up
 

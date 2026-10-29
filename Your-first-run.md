@@ -7,7 +7,7 @@ the full-screen view, which opens in a terminal.
 
 - alr is installed. See [Install](Install).
 - The `claude` CLI is on your PATH.
-- You have a project folder for Claude to work in. Sessions and gates run in
+- You have a project folder for Claude to work in. Sessions and actions run in
   the folder you start `alr` from, not in the run folder.
 
 ## Steps
@@ -28,8 +28,8 @@ the full-screen view, which opens in a terminal.
        End your output with one JSON line on its own:
        {"state": "completed", "error": ""}
        If the task did not succeed, end with {"state": "failed", "error": "one-line reason"} instead.
-     gates:
-       - cmd: test -s hello.txt
+     after_task:
+       - action: test -s hello.txt
          timeout: 1m
    tasks:
      - id: 1
@@ -60,7 +60,7 @@ the full-screen view, which opens in a terminal.
       --  ---------  ----
        1  PENDING    Create hello.txt
        2  PENDING    Add a second line to hello.txt
-   gate: test -s hello.txt: 1m (gate)
+   after_task: test -s hello.txt: 1m (action)
    my-run/tasks.yaml is valid
    ```
 
@@ -84,19 +84,18 @@ the full-screen view, which opens in a terminal.
    ```
 
    The view opens with the run folder already set. The Permissions setting
-   reads "skip" because of `--yolo`. The Commit setting reads `none`, so this
-   run makes no git commits. See [Commit modes](Commit-modes).
+   reads "skip" because of `--yolo`. The task file has no commit action, so this
+   run makes no git commits. See [Actions](Actions).
 
 6. Press `s` to start the run. The view runs both tasks in order: each task
-   gets a session, then its gate. The status line above the Task pane shows
+   gets a session, then its action. The status line above the Task pane shows
    the step that is running and how long it has taken.
 
    ![The view during a run](images/view-full-running.png)
 
    *The view during the second task. The Tasks pane marks the running task
-   with an arrow, and the Task pane shows its output. The strip in this capture
-   reads `Commit: per task`. The run in this example reads `none`, because it
-   has no `--commit` flag.*
+   with an arrow, and the Task pane shows its output. This capture predates
+   v0.1.1: its strip shows a Commit setting, which no longer exists.*
 
    [Reading the screen](Reading-the-screen) describes each part of the view.
 
@@ -113,8 +112,9 @@ the full-screen view, which opens in a terminal.
    ![The full view after a completed loop](images/view-full-finished.png)
 
    *The view after a completed six-task loop. Every task is checked, and each
-   task run in this session has its time. The strip in this capture reads
-   `Commit: per task`, from a run that committed each task.*
+   task run in this session has its time. This capture predates v0.1.1: its
+   strip shows a Commit setting, and its lower pane is the old Gates & commits
+   pane.*
 
 8. Find the logs. Each run writes a folder under `my-run/logs/`, named by the
    time the run started:
@@ -125,7 +125,7 @@ the full-screen view, which opens in a terminal.
    my-run/logs/<timestamp>/task-2.log
    ```
 
-   `task-N.log` holds what Claude and the gate printed. `run.jsonl` holds the
+   `task-N.log` holds what Claude and the action printed. `run.jsonl` holds the
    events. See [Plain mode and the run log](Plain-mode-and-the-run-log).
 
 After the run, `my-run/tasks.yaml` records each task as `state: completed`.

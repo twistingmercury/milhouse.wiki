@@ -11,8 +11,8 @@ tool, so `alr` is on your PATH.
   tests in containers.
 - The `claude` CLI (Claude Code) on your PATH, for real runs. A dry run does not
   start it.
-- Git, only if you use `--commit task` or `--commit run`. See
-  [Commit modes](Commit-modes).
+- Git, only if an action in your task file uses it, such as a commit. See
+  [Actions](Actions).
 - Linux or macOS. alr uses Unix process groups and does not run on Windows.
 
 ## Steps
@@ -20,7 +20,7 @@ tool, so `alr` is on your PATH.
 1. Check out the release tag in a clone of the repository:
 
    ```sh
-   git checkout v0.1.0
+   git checkout v0.1.1
    ```
 
 2. Build the wheel from the repository root:
@@ -30,7 +30,7 @@ tool, so `alr` is on your PATH.
    ```
 
    The build stamps the version from the newest git tag. The wheel is written
-   to `dist/`, for example `dist/alr-0.1.0-py3-none-any.whl`.
+   to `dist/`, for example `dist/alr-0.1.1-py3-none-any.whl`.
 
 3. Install the wheel as a uv tool:
 
@@ -48,7 +48,7 @@ tool, so `alr` is on your PATH.
    ```
 
    ```text
-   alr version: 0.1.0 linux/x86_64
+   alr version: 0.1.1 linux/x86_64
    ```
 
    The line shows the version, then the operating system and the architecture.

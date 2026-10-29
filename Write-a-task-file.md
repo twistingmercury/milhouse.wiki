@@ -1,7 +1,7 @@
 # Write a task file
 
 A task file is a YAML file named `tasks.yaml` that holds one shared prompt, an
-optional list of gates, and an ordered list of tasks. alr reads it when a run
+optional lists of actions, and an ordered list of tasks. alr reads it when a run
 starts and saves it after each task.
 
 ## Shape
@@ -13,8 +13,8 @@ shared:
 
     End your output with one JSON line on its own:
     {"state": "completed", "error": ""}
-  gates:
-    - cmd: test -s hello.txt
+  after_task:
+    - action: test -s hello.txt
       timeout: 1m
 tasks:
   - id: 1
@@ -30,14 +30,19 @@ The file has exactly two top-level keys, `shared` and `tasks`.
 - `prompt` (required): text that every session receives before its task. Put
   the project's build and test commands, its commit rules, and the result line
   rule here.
-- `gates` (optional): a list of gates. Each gate has:
-  - `cmd` (required): a shell command, run with `sh -c`.
+- `after_task` (optional): a list of actions that run after each task. Each
+  action has:
+  - `action` (required): a shell command, run with `sh -c`.
   - `timeout` (optional): a duration such as `90s` or `10m`. It must be greater
     than zero. A bare number such as `30` is rejected because it has no unit.
+- `after_run` (optional): a list of actions, in the same form, that run once at
+  the end of a run that has no failed task.
 
-A gate runs after a task's session reports completed. The task counts as done
-only if every gate exits 0. Gates run in the folder you started `alr` from.
-Sessions do not see gates.
+An `after_task` action runs after a task's session reports completed. The task
+counts as done only if every action exits 0. A failed `after_run` action exits
+4 and leaves the tasks completed. Actions run in the folder you started `alr`
+from. Sessions do not see actions. The two lists, their environment variables,
+and timeouts are on [Actions](Actions).
 
 ## The tasks
 
@@ -94,14 +99,17 @@ too. A `failed` state makes alr record the `error` text in the task.
 alr refuses to run a file with any of these problems, and names the problem:
 
 - A top-level key other than `shared` and `tasks`, including a top-level
-  `gates`.
-- An unknown key inside `shared` or inside a gate.
-- A `gates` key inside a task.
+  `after_task`.
+- An unknown key inside `shared` or inside an action.
+- An `after_task` or `after_run` key inside a task.
+- The removed names `shared.gates` and `cmd`. The message names the new ones.
+  See [Actions](Actions#migrating-from-commit-modes-and-gates).
 - A duplicate `id`, or a duplicate `name`.
 - An empty `tasks` list.
 - A task `name` that spans more than one line, or that contains a control
-  character. A tab is allowed. The name becomes a commit subject, and a control
-  character breaks the git call or garbles the log.
+  character. A tab is allowed. The name reaches actions as `ALR_TASK_NAME`, often
+  as a commit subject, and a control character breaks the git call or garbles
+  the log.
 - A `timeout` that is not a duration string.
 
 Check a file without running it:
@@ -110,8 +118,9 @@ Check a file without running it:
 alr -d <folder> --dry-run
 ```
 
-The dry run applies the same rules. It prints the tasks, one line per gate with
-the timeout it would use, and `<folder>/tasks.yaml is valid`. See
+The dry run applies the same rules. It prints the tasks, one `after_task:` or
+`after_run:` line per action with the timeout it would use, and
+`<folder>/tasks.yaml is valid`. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 ## Scope each task
@@ -123,25 +132,29 @@ Keep each task small enough to finish and check in one session:
 - Steps that leave the project's own tests and linters passing.
 
 Put project checks in the task prompt when the session should run them. Put a
-check in `gates` when alr should run it after the session and stop the run if
-it fails. A session cannot always run a check, for example one that needs
-Docker or a host outside its sandbox, so give those checks to a gate.
+check in `after_task` when alr should run it after the session and stop the run
+if it fails. A session cannot always run a check, for example one that needs
+Docker or a host outside its sandbox, so give those checks to an action.
 
 ## Commit and the task file
 
-With `--commit task` or `--commit run`, git must ignore `tasks.yaml`, or the
-file must sit outside the repository. alr rewrites the file after every task, so
-a tracked task file stops the run from starting. The check and the steps for
-each commit mode are in [Commit modes](Commit-modes).
+alr has no commit mode, and it does not check whether git can see `tasks.yaml`.
+A commit is an action, and a commit action takes whatever is in the work tree.
+alr rewrites the task file after every task, so the commit action must keep
+`tasks.yaml` and the logs out of the commit. The recommended action does this
+with `git reset`; see [Actions](Actions#the-recommended-commit-action).
 
 ## Generate a task file with Claude Code
 
-alr bundles a skill, `gralph-docs-writer`, that writes `tasks.yaml` with Claude
+alr bundles a skill, `alr-task-file`, that writes `tasks.yaml` with Claude
 Code from a plan or a build document. Install it into `~/.claude/skills`:
 
 ```sh
 alr --install-skill
 ```
+
+(In v0.1.1 the skill is still named `gralph-docs-writer`. The new name applies
+from the next release.)
 
 The command replaces an earlier copy of the skill and exits. If the skill's
 folder is a symlink or a file, the command stops and asks you to remove it.
@@ -149,9 +162,9 @@ folder is a symlink or a file, the command stops and asks you to remove it.
 The skill's rules differ from this page in places. Check the file it writes
 against this page, and run the dry run before you use it:
 
-- The skill tells the writer never to set `shared.gates`. This page and the
-  examples use `shared.gates`, and alr accepts it.
 - The skill validates with `gralph -t <tasks.yaml> --dry-run`. alr has no `-t`
   flag. Use `alr -d <folder> --dry-run`.
-- The skill says a sandbox settings file must be ignored by git for a committing
-  run. alr checks only the task file and the `logs/` folder.
+- The skill asks whether alr should commit after each task. If so, it ends
+  `after_task` with the commit action on [Actions](Actions). A sandbox settings
+  file inside the repository needs its own `.gitignore` line or `git reset`
+  path.
