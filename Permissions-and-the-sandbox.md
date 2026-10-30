@@ -88,9 +88,33 @@ start. The dialog offers two options:
   its error.
 - **Skip permissions (no sandbox).** Same as `--yolo`.
 
+![The permissions dialog with its two options](images/view-permissions-dialog.png)
+
+*The permissions dialog. The path field below the options holds the sandbox
+file for the first option.*
+
 Cancel leaves the choice unset. Start stays off until a choice is made. The
 strip shows the current choice as `Permissions: sandbox`, `Permissions: skip`,
 or `Permissions: not chosen`.
+
+## Presets, in the next release
+
+The release after v0.1.1 adds two sandbox presets, `tight` and `large`, both
+on the command line as `--sandbox tight|large` and in this dialog. The dialog
+then lists the run folder's file, the two presets, and skip. Three switches
+under the options show what the chosen preset allows, and the preview below
+them shows the settings that will be written.
+
+![The preset dialog with the run folder's own file chosen](images/view-permissions-presets-dialog.png)
+
+*With the run folder's own file chosen, nothing is written. The switches are
+off because a file of your own is used as it is.*
+
+![The preset dialog with the Large preset chosen, showing the settings it writes](images/view-permissions-large-preset.png)
+
+*With Large chosen, the preview shows the sandbox settings alr writes to the
+run folder's `sandbox.json` when you press Start. The strip then reads
+`Permissions: sandbox (large)`.*
 
 ## Related
 

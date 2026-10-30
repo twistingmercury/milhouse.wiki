@@ -87,15 +87,21 @@ the full-screen view, which opens in a terminal.
    reads "skip" because of `--yolo`. The task file has no commit action, so this
    run makes no git commits. See [Actions](Actions).
 
+   ![The view before Start, with the run folder loaded](images/view-full-ready.png)
+
+   *The view before Start. The Tasks pane lists the pending tasks and the Task
+   pane shows the one under the cursor. This capture is from a four-task run
+   with a sandbox, so its strip reads `sandbox` where yours reads `skip`.*
+
 6. Press `s` to start the run. The view runs both tasks in order: each task
    gets a session, then its action. The status line above the Task pane shows
    the step that is running and how long it has taken.
 
    ![The view during a run](images/view-full-running.png)
 
-   *The view during the second task. The Tasks pane marks the running task
-   with an arrow, and the Task pane shows its output. This capture predates
-   v0.1.1: its strip shows a Commit setting, which no longer exists.*
+   *The view during the first task. The Tasks pane marks the running task with
+   an arrow and counts its time, the status line says which step is running,
+   and the Task pane shows Claude's output as it arrives.*
 
    [Reading the screen](Reading-the-screen) describes each part of the view.
 
@@ -113,8 +119,8 @@ the full-screen view, which opens in a terminal.
 
    *The view after a completed six-task loop. Every task is checked, and each
    task run in this session has its time. This capture predates v0.1.1: its
-   strip shows a Commit setting, and its lower pane is the old Gates & commits
-   pane.*
+   strip shows a Commit setting, and its right pane is the old Gates & commits
+   pane, now called Actions.*
 
 8. Find the logs. Each run writes a folder under `my-run/logs/`, named by the
    time the run started:

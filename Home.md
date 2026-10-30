@@ -7,10 +7,9 @@ once at the end of the run (`after_run`). A commit is one such action.
 
 ![A run in progress in the full-screen view](images/view-full-running.png)
 
-*The full-screen view during a run: the Tasks pane marks the running task, and
-the Task pane follows the running task's output. This capture predates v0.1.1.
-Its strip shows a Commit setting, and its lower pane is the Gates & commits
-pane. Neither exists now: the pane is called Actions.*
+*The full-screen view during a run: the Tasks pane marks the running task, the
+Task pane follows its output, and the Actions pane fills in as each task's
+actions finish.*
 
 This wiki documents alr v0.1.1.
 

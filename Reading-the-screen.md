@@ -9,9 +9,8 @@ the panes, and the status line.
 
 ![The strip and the menu row during a run](images/view-strip-and-menu.png)
 
-*The strip and the menu row. This capture predates v0.1.1: it shows a Commit
-dropdown, which no longer exists, and a `(g)ates` button, which is now
-`(a)ctions`.*
+*The strip and the menu row during a run. The Start button has become the stop
+button, and the buttons that cannot be used during a run are greyed out.*
 
 The strip holds the Permissions and Logging settings and the Start button.
 There is no Commit setting: a commit is an action in the task file. See
@@ -58,12 +57,27 @@ Remove change a list, and Done keeps it. Nothing from the Actions dialog is writ
 to `tasks.yaml` until you press Start. Cancel, or Esc, leaves the setting as it
 was.
 
+![The Run folder dialog](images/view-folder-dialog.png)
+
+*The Run folder dialog. Type a path, or pick a folder in the tree, then press
+OK.*
+
+![The Actions dialog with four after-task actions and one after-run action](images/view-actions-dialog.png)
+
+*The Actions dialog. Each line is one action with its timeout in brackets. Add
+takes the command and timeout from the two fields below the lists.*
+
+![The tasks dialog showing tasks.yaml](images/view-tasks-dialog.png)
+
+*The `(t)asks` dialog shows the task file as it is on disk, read-only.*
+
 ## The Tasks pane
 
 ![The Tasks pane during a run](images/view-tasks-pane.png)
 
-*One row per task. The arrow marks the running task. The Time column counts
-the running task up and keeps each finished task's time.*
+*One row per task. The check marks the completed task and the arrow marks the
+running one. The Time column counts the running task up and keeps each
+finished task's time.*
 
 The first column shows each task's state:
 
@@ -83,27 +97,22 @@ time. Tasks 3 to 6 ran in this session and keep their times.*
 
 ## The Actions pane
 
-![The Gates & commits pane during a run](images/view-gates-pane.png)
+![The Actions pane after the first task's four actions passed](images/view-actions-pane.png)
 
-*This capture predates v0.1.1. It shows the Gates & commits pane, which is now
-the Actions pane, with commit lines that no longer appear. The task number comes
-first on each line.*
+*The Actions pane after task 1. Each of its four `after_task` actions passed,
+and the last one is the commit action, which took no time because the session
+had nothing new to commit.*
 
 Each action line starts with the task number, then a mark, the command, and its
 time. The marks are `✔` for a passed action, `✖` for a failed action, and `⏱`
 for an action that timed out. The pane shows action results only. alr no longer
 sees a commit, so it shows no commit hashes; git's own output is in the log.
 
-![The Gates & commits pane after a six-task loop](images/view-completed-gates-pane.png)
-
-*This capture predates v0.1.1. It shows gate results and commit lines under the
-old pane name.*
-
 ## The status line
 
 ![The status line during a run](images/view-status-line.png)
 
-*The status line above the Task pane, while task 2 of 6 runs its session.*
+*The status line above the Task pane, while task 2 of 4 runs its session.*
 
 The status line says where the run is. Its parts are, in order:
 
@@ -121,8 +130,8 @@ cut with `…` so the times still show.
 
 ![The Task pane during a run](images/view-task-pane.png)
 
-*The Task pane title names the task on show. Claude's tool use appears as
-`→ <tool> <target>` lines.*
+*The Task pane title names the task on show. Claude's own text appears as it
+is, and its tool use appears as `→ <tool> <target>` lines.*
 
 The Task pane follows the running task. Its title names the task it shows, such
 as `Task: 2 <name>`. It shows the last 5,000 lines of a task, and the run log
