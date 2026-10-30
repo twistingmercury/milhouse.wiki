@@ -20,12 +20,24 @@ shared:
   after_task:
     - action: uv run pytest
       timeout: 10m
-    - action: >-
-        git add -A -- :/ && git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR" &&
-        (git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME")
+    - action: git add -A -- :/
+    - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
+    - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
   after_run:
     - action: git push --dry-run
 ```
+
+## One command per action
+
+Give each command its own `action` entry instead of joining commands with
+`&&`. alr runs the list in order and stops at the first failure, which is
+what `&&` does, and it names the failed action in the task's reason, the
+status line, and the Actions pane. With a chain, the reason names the whole
+chain and you have to read the log to find which part failed. With one
+command per action, the reason names the command.
+
+The `||` in the commit action above is not a chain of two actions. It is one
+step, "commit when something is staged", and it stays on one line.
 
 | List         | When it runs                                            | If an action fails                                              |
 | ------------ | ------------------------------------------------------- | --------------------------------------------------------------- |
@@ -77,20 +89,20 @@ Use them in double quotes, as `"$ALR_TASK_NAME"`, so a value is data to the
 shell and never code. An `ALR_TASK_ID` or `ALR_TASK_NAME` inherited from an
 outer alr does not reach `after_run` actions.
 
-## The recommended commit action
+## The recommended commit actions
 
-This is the commit action that the bundled skill and template write. Put it
-last in `after_task`, because alr does not undo an earlier action when a later
-one fails:
+A commit is three actions. Put them last in `after_task`, because alr does not
+undo an earlier action when a later one fails:
 
 ```yaml
 after_task:
-  - action: >-
-      git add -A -- :/ && git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR" &&
-      (git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME")
+  - action: git add -A -- :/
+  - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
+  - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
 ```
 
-Each part is there for a reason:
+The bundled skill and template still write these as one action joined with
+`&&`. Split it when you edit the file. Each part is there for a reason:
 
 - `git add -A -- :/` adds everything from the repository root, wherever you
   started `alr`.
@@ -105,35 +117,35 @@ Each part is there for a reason:
   subject. Signing, hooks, and the message are the action's job.
 
 The run folder (`tasks.yaml` and `logs/`) must be inside the git work tree for
-this action. If it is outside, git refuses the `git reset` paths (exit 128), so
-drop that step and keep the run folder out of the repository. A sandbox settings
+the `git reset` action. If it is outside, git refuses the paths (exit 128), so
+drop that action and keep the run folder out of the repository. A sandbox settings
 file inside the repository needs its own `.gitignore` line or `git reset` path.
 
-To commit once for the whole run, put a commit action in `after_run` with a
-fixed message. See the table below.
+To commit once for the whole run, put the same three actions in `after_run`
+with a fixed message. See the table below.
 
 ## Migrating from commit modes and gates
 
 These were removed with no aliases. Each is refused with a message that names
 its replacement:
 
-| Before           | Now                                    |
-| ---------------- | -------------------------------------- |
-| `--commit task`  | A commit action last in `after_task`   |
-| `--commit run`   | A commit action in `after_run` (below) |
-| `shared.gates`   | `shared.after_task`                    |
-| `cmd:` in a gate | `action:`                              |
-| `--gate-timeout` | `--action-timeout`                     |
+| Before           | Now                                       |
+| ---------------- | ----------------------------------------- |
+| `--commit task`  | The commit actions last in `after_task`   |
+| `--commit run`   | The commit actions in `after_run` (below) |
+| `shared.gates`   | `shared.after_task`                       |
+| `cmd:` in a gate | `action:`                                 |
+| `--gate-timeout` | `--action-timeout`                        |
 
 `--commit` itself now exits 2.
 
-For `--commit run`, use an action such as this one:
+For `--commit run`, use actions such as these:
 
 ```yaml
 after_run:
-  - action: >-
-      git add -A -- :/ && git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR" &&
-      (git diff --cached --quiet || git commit -s -m "alr: tasks completed")
+  - action: git add -A -- :/
+  - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
+  - action: git diff --cached --quiet || git commit -s -m "alr: tasks completed"
 ```
 
 An `after_run` action has no `ALR_TASK_ID` or `ALR_TASK_NAME`, and it runs after
@@ -151,8 +163,8 @@ a failed commit. See [Plain mode and the run log](Plain-mode-and-the-run-log).
   rerun.
 - **Nothing stops two runs from sharing a work tree.** alr takes no lock, so two
   runs in one tree can commit each other's changes.
-- **A task is not guaranteed its own commit.** A commit action takes whatever is
-  in the work tree.
+- **A task is not guaranteed its own commit.** The commit actions take whatever
+  is in the work tree.
 - **An earlier action's effects stay when a later one fails.** Order is yours to
   get right. A failed `after_task` action leaves the task's file changes in the
   work tree too.

@@ -64,10 +64,11 @@ shows a Commit setting in the strip, which no longer exists.*
 
 An `after_task` action that exits non-zero or times out fails its task. The
 later actions do not run, and the run exits 1. The reason is the action's text
-and how it failed. A failed commit action reads the same way:
+and how it failed. A failed commit action reads the same way, and because each
+command is its own action, the reason names the one that failed:
 
 ```text
-error: loop error: task 2: Add the second file failed: action "git add -A -- :/ && git reset -q -- \"$ALR_TASK_FILE\" \"$ALR_LOG_DIR\" && (git diff --cached --quiet || git commit -s -m \"$ALR_TASK_NAME\")" failed: exit status 1
+error: loop error: task 2: Add the second file failed: action "git diff --cached --quiet || git commit -s -m \"$ALR_TASK_NAME\"" failed: exit status 1
 ```
 
 The action's full output, including git's, is in `task-N.log`. Earlier actions
