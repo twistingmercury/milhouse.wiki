@@ -66,14 +66,15 @@ the full-screen view, which opens in a terminal.
 
 4. Choose how sessions run. There is no default, so a run needs one of these:
 
+   - A sandbox preset. Add `--sandbox tight` to the command in step 5. alr
+     writes `my-run/sandbox.json` for you when the run starts.
+   - A sandbox with your own settings file. Put a `sandbox.json` in `my-run`,
+     or pass `--sandbox-settings <file>`.
    - No sandbox, with no permission checks. Add `--yolo` to the command in
      step 5. Claude can run any command you can run.
-   - A sandbox. Put a `sandbox.json` in `my-run`, or pass
-     `--sandbox-settings <file>`. See
-     [Permissions and the sandbox](Permissions-and-the-sandbox).
 
-   This example uses `--yolo`. If you skip this step, the view asks you in a
-   dialog.
+   See [Permissions and the sandbox](Permissions-and-the-sandbox). This example
+   uses `--yolo`. If you skip this step, the view asks you in a dialog.
 
 5. Change to the project folder and start the view. Use the path to `my-run`
    from there:

@@ -20,7 +20,7 @@ tool, so `alr` is on your PATH.
 1. Check out the release tag in a clone of the repository:
 
    ```sh
-   git checkout v0.1.1
+   git checkout v0.2.0
    ```
 
 2. Build the wheel from the repository root:

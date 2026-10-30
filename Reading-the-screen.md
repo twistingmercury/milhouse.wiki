@@ -16,7 +16,9 @@ The strip holds the Permissions and Logging settings and the Start button.
 There is no Commit setting: a commit is an action in the task file. See
 [Actions](Actions).
 
-- **Permissions.** Shows the choice: `sandbox`, `skip`, or `not chosen`. See
+- **Permissions.** Shows the choice: `sandbox (tight)`, `sandbox (large)`,
+  `sandbox` for a settings file of your own, `skip`, or `not chosen`. A preset
+  with a moved switch reads `sandbox (tight, adjusted)`. See
   [Permissions and the sandbox](Permissions-and-the-sandbox).
 - **Logging.** `on` writes the run's log folder. `off` writes none. The dropdown
   locks when the run starts.

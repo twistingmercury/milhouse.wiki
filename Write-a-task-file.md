@@ -153,8 +153,8 @@ Code from a plan or a build document. Install it into `~/.claude/skills`:
 alr --install-skill
 ```
 
-(In v0.1.1 the skill is still named `gralph-docs-writer`. The new name applies
-from the next release.)
+Before v0.2.0 the skill was named `gralph-docs-writer`. The command leaves an
+old folder by that name alone, so remove it yourself.
 
 The command replaces an earlier copy of the skill and exits. If the skill's
 folder is a symlink or a file, the command stops and asks you to remove it.

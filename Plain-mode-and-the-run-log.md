@@ -66,7 +66,9 @@ my-run/tasks.yaml is valid
 Each `after_task:` or `after_run:` line gives the timeout the action would use
 and where it came from: `flag` for `--action-timeout`, `action` for the file, or
 `default` for the 10 minute limit. With a sandbox file, a `sandbox settings:`
-line appears.
+line names it. With `--sandbox`, the line reads
+`sandbox settings: <folder>/sandbox.json (tight preset; written on a real run)`,
+and nothing is written.
 
 A dry run is refused the same way as a real run, with the same checks in the
 same order. If the file holds a failed task, the dry run prints the table with

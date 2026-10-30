@@ -11,7 +11,7 @@ once at the end of the run (`after_run`). A commit is one such action.
 Task pane follows its output, and the Actions pane fills in as each task's
 actions finish.*
 
-This wiki documents alr v0.1.1.
+This wiki documents alr v0.2.0.
 
 ## Where to start
 
@@ -22,7 +22,7 @@ This wiki documents alr v0.1.1.
    rules.
 4. [Reading the screen](Reading-the-screen): each part of the full-screen view.
 5. [Permissions and the sandbox](Permissions-and-the-sandbox): choose how
-   sessions run.
+   sessions run, with a preset or your own file.
 6. [Plain mode and the run log](Plain-mode-and-the-run-log): output without the
    view, the log folder, and exit codes.
 7. [Actions](Actions): run a command after each task or after the run, such as
