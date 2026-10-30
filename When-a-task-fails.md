@@ -74,7 +74,7 @@ error: loop error: task 2: Add the second file failed: action "git diff --cached
 The action's full output, including git's, is in `task-N.log`. Earlier actions
 of the same task are not
 undone, and the task's file changes stay in the work tree. See
-[Actions](Actions#limits).
+[Actions](Actions#things-to-watch-for).
 
 ## A failed after_run action
 

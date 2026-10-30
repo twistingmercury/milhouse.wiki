@@ -69,7 +69,7 @@ shortened `--action-timeout`.
 
 `--commit` and `--gate-timeout` were removed in v0.1.1. Each is refused and
 exits 2. A commit is now an action in the task file; see
-[Actions](Actions#migrating-from-commit-modes-and-gates).
+[Actions](Actions#coming-from-commit-modes-and-gates).
 
 ## Exit codes
 

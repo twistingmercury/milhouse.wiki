@@ -103,7 +103,7 @@ alr refuses to run a file with any of these problems, and names the problem:
 - An unknown key inside `shared` or inside an action.
 - An `after_task` or `after_run` key inside a task.
 - The removed names `shared.gates` and `cmd`. The message names the new ones.
-  See [Actions](Actions#migrating-from-commit-modes-and-gates).
+  See [Actions](Actions#coming-from-commit-modes-and-gates).
 - A duplicate `id`, or a duplicate `name`.
 - An empty `tasks` list.
 - A task `name` that spans more than one line, or that contains a control
@@ -142,7 +142,7 @@ alr has no commit mode, and it does not check whether git can see `tasks.yaml`.
 A commit is an action, and a commit action takes whatever is in the work tree.
 alr rewrites the task file after every task, so the commit action must keep
 `tasks.yaml` and the logs out of the commit. The recommended action does this
-with `git reset`; see [Actions](Actions#the-recommended-commit-action).
+with `git reset`; see [Actions](Actions#committing-after-each-task).
 
 ## Generate a task file with Claude Code
 

@@ -185,7 +185,7 @@ commit action unstages `$ALR_TASK_FILE` and `$ALR_LOG_DIR` for you. Git ignoring
 the run folder, for example `.local/` in `.gitignore`, also works.
 
 The run folder must be inside the git work tree for that action, or `git reset`
-refuses its paths. See [Actions](Actions#the-recommended-commit-action) for the
+refuses its paths. See [Actions](Actions#committing-after-each-task) for the
 action and the reason for each part.
 
 ## Related
