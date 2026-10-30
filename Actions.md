@@ -110,9 +110,8 @@ after_task:
   - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
 ```
 
-The bundled skill and template still write these as one action joined with
-`&&`. Feel free to split it when you edit the file. Here's what each one is
-for:
+The bundled skill and template write these three for you. Here's what each
+one is for:
 
 - `git add -A -- :/` stages everything from the repository root, wherever you
   started `alr`.
