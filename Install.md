@@ -1,19 +1,19 @@
 # Install alr
 
-This page builds the alr wheel from the repository and installs it as a uv
-tool, so `alr` is on your PATH.
+This page walks you through building the alr wheel from the repository and
+installing it as a uv tool, so `alr` ends up on your PATH.
 
 ## Requirements
 
 - Python 3.12 or later. The project's `requires-python` is `>=3.12`.
-- [uv](https://docs.astral.sh/uv/), which installs the tool.
+- [uv](https://docs.astral.sh/uv/), which does the installing.
 - Docker, for `make build`. The build runs the unit tests and the end-to-end
   tests in containers.
-- The `claude` CLI (Claude Code) on your PATH, for real runs. A dry run does not
+- The `claude` CLI (Claude Code) on your PATH, for real runs. A dry run doesn't
   start it.
-- Git, only if an action in your task file uses it, such as a commit. See
+- Git, but only if an action in your task file uses it, such as a commit. See
   [Actions](Actions).
-- Linux or macOS. alr uses Unix process groups and does not run on Windows.
+- Linux or macOS. alr uses Unix process groups, so it doesn't run on Windows.
 
 ## Steps
 
@@ -29,8 +29,8 @@ tool, so `alr` is on your PATH.
    make build
    ```
 
-   The build stamps the version from the newest git tag. The wheel is written
-   to `dist/`, for example `dist/alr-0.1.1-py3-none-any.whl`.
+   The build takes its version from the newest git tag and puts the wheel in
+   `dist/`, for example `dist/alr-0.1.1-py3-none-any.whl`.
 
 3. Install the wheel as a uv tool:
 
@@ -38,8 +38,8 @@ tool, so `alr` is on your PATH.
    make install
    ```
 
-   This runs `uv tool install dist/alr-*.whl --force`. Running it again
-   replaces the installed copy.
+   This runs `uv tool install dist/alr-*.whl --force`. Run it again any time to
+   replace the installed copy.
 
 4. Check the install:
 
@@ -51,13 +51,13 @@ tool, so `alr` is on your PATH.
    alr version: 0.1.1 linux/x86_64
    ```
 
-   The line shows the version, then the operating system and the architecture.
+   That's the version, then your operating system and architecture.
 
    Run `alr --help` to list every flag, or read the
    [Command-line reference](Command-line-reference).
 
-If the shell reports that `alr` is not found, uv's tool directory is not on
-your PATH. Run `uv tool update-shell` and open a new shell.
+If your shell says `alr` isn't found, uv's tool directory isn't on your PATH
+yet. Run `uv tool update-shell` and open a new shell.
 
 To remove alr, run `make uninstall` from the repository root.
 

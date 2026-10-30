@@ -1,6 +1,6 @@
 # Write a task file
 
-A task file is a YAML file named `tasks.yaml` that holds one shared prompt, an
+A task file is a YAML file named `tasks.yaml`. It holds one shared prompt,
 optional lists of actions, and an ordered list of tasks. alr reads it when a run
 starts and saves it after each task.
 
@@ -27,22 +27,23 @@ The file has exactly two top-level keys, `shared` and `tasks`.
 
 ## The shared block
 
-- `prompt` (required): text that every session receives before its task. Put
-  the project's build and test commands, its commit rules, and the result line
-  rule here.
+- `prompt` (required): the text every session gets before its task. It's a good
+  home for the project's build and test commands, its commit rules, and the
+  result line rule.
 - `after_task` (optional): a list of actions that run after each task. Each
   action has:
   - `action` (required): a shell command, run with `sh -c`.
   - `timeout` (optional): a duration such as `90s` or `10m`. It must be greater
-    than zero. A bare number such as `30` is rejected because it has no unit.
+    than zero. alr won't take a bare number such as `30`, since it has no
+    unit.
 - `after_run` (optional): a list of actions, in the same form, that run once at
   the end of a run that has no failed task.
 
-An `after_task` action runs after a task's session reports completed. The task
-counts as done only if every action exits 0. A failed `after_run` action exits
-4 and leaves the tasks completed. Actions run in the folder you started `alr`
-from. Sessions do not see actions. The two lists, their environment variables,
-and timeouts are on [Actions](Actions).
+An `after_task` action runs once a task's session reports completed, and the
+task counts as done only if every action passes. If an `after_run` action
+fails, alr exits 4 and the tasks stay completed. Actions run in the folder you
+started `alr` from, and sessions never see them. [Actions](Actions) covers the
+two lists, their environment variables, and timeouts.
 
 ## The tasks
 
@@ -54,17 +55,17 @@ Each task has these keys:
 - `state` (optional): `pending`, `completed`, or `failed`. Empty means
   `pending`.
 
-alr writes `error` into a task when it fails. Do not write that key yourself.
-Other keys inside a task are ignored and are dropped the first time alr saves
-the file.
+alr adds an `error` key to a task when it fails, so don't write one yourself.
+Any other keys inside a task are ignored and get dropped the first time alr
+saves the file.
 
-Tasks run in file order. The `id` does not set the order.
+Tasks run in file order. The `id` doesn't set the order.
 
 ## What a session receives
 
-Each session gets the shared prompt, a blank line, then the task's `id` and
-`name`, a blank line, and the task's prompt. The session sees nothing else. The
-output from a real plain run shows this layout (the prompts are shortened):
+Each session gets the shared prompt, a blank line, the task's `id` and `name`,
+another blank line, and then the task's prompt. That's all it sees. Here's what
+that looks like in the output of a real plain run (the prompts are shortened):
 
 ```text
 You are working in the project folder. Do only the one task you are given.
@@ -77,9 +78,9 @@ End your output with one JSON line on its own:
 Create a file named hello.txt in the project folder.
 ```
 
-Because each session starts fresh, a task prompt must say everything that task
-needs. It may refer to earlier tasks' work, which is already in the folder, but
-not to later tasks.
+Because every session starts fresh, a task's prompt has to say everything that
+task needs. It can lean on earlier tasks' work, which is already in the folder,
+but not on later tasks.
 
 ## The result line
 
@@ -90,26 +91,28 @@ The last non-blank line of a session's output must be a JSON object with a
 {"state": "completed", "error": ""}
 ```
 
-A missing or invalid result line fails the task with
-`no valid result line in session output`. A session that exits non-zero fails
-too. A `failed` state makes alr record the `error` text in the task.
+If the result line is missing or invalid, the task fails with
+`no valid result line in session output`. A session that exits with an error
+fails the task too. If the state is `failed`, alr records the `error`
+text in the task.
 
 ## Rules that reject the whole file
 
-alr refuses to run a file with any of these problems, and names the problem:
+alr won't run a file with any of these problems, and it tells you which one:
 
 - A top-level key other than `shared` and `tasks`, including a top-level
   `after_task`.
 - An unknown key inside `shared` or inside an action.
 - An `after_task` or `after_run` key inside a task.
-- The removed names `shared.gates` and `cmd`. The message names the new ones.
+- The old names `shared.gates` and `cmd`, which are gone. The message tells you
+  the new ones.
   See [Actions](Actions#coming-from-commit-modes-and-gates).
 - A duplicate `id`, or a duplicate `name`.
 - An empty `tasks` list.
 - A task `name` that spans more than one line, or that contains a control
-  character. A tab is allowed. The name reaches actions as `ALR_TASK_NAME`, often
-  as a commit subject, and a control character breaks the git call or garbles
-  the log.
+  character. A tab is allowed. The name is passed to actions as
+  `ALR_TASK_NAME`, often used as a commit subject, and a control character
+  would break the git call or garble the log.
 - A `timeout` that is not a duration string.
 
 Check a file without running it:
@@ -118,53 +121,55 @@ Check a file without running it:
 alr -d <folder> --dry-run
 ```
 
-The dry run applies the same rules. It prints the tasks, one `after_task:` or
-`after_run:` line per action with the timeout it would use, and
+The dry run checks the same rules. It prints the tasks, then one `after_task:`
+or `after_run:` line per action with the timeout it would use, then
 `<folder>/tasks.yaml is valid`. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 ## Scope each task
 
-Keep each task small enough to finish and check in one session:
+I'd suggest keeping each task small enough to finish and check in one session.
+That usually means:
 
 - One focused change, with a short diff.
 - A check that the session can run and that shows the change works.
 - Steps that leave the project's own tests and linters passing.
 
-Put project checks in the task prompt when the session should run them. Put a
-check in `after_task` when alr should run it after the session and stop the run
-if it fails. A session cannot always run a check, for example one that needs
-Docker or a host outside its sandbox, so give those checks to an action.
+If you want the session to run a project check, put it in the task prompt. If
+you want alr to run it after the session and stop the run when it fails, put it
+in `after_task`. A session can't always run a check, for example one that needs
+Docker or a host outside its sandbox, so hand those to an action.
 
 ## Commit and the task file
 
-alr has no commit mode, and it does not check whether git can see `tasks.yaml`.
-A commit is an action, and a commit action takes whatever is in the work tree.
-alr rewrites the task file after every task, so the commit action must keep
-`tasks.yaml` and the logs out of the commit. The recommended action does this
+alr has no commit mode, and it doesn't check whether git can see `tasks.yaml`.
+A commit is just an action, and it takes whatever is in the work tree. Since
+alr rewrites the task file after every task, your commit action needs to keep
+`tasks.yaml` and the logs out of the commit. The commit actions I use do that
 with `git reset`; see [Actions](Actions#committing-after-each-task).
 
 ## Generate a task file with Claude Code
 
-alr bundles a skill, `alr-task-file`, that writes `tasks.yaml` with Claude
-Code from a plan or a build document. Install it into `~/.claude/skills`:
+alr comes with a skill, `alr-task-file`, that has Claude Code write
+`tasks.yaml` from a plan or a build document. To install it into
+`~/.claude/skills`:
 
 ```sh
 alr --install-skill
 ```
 
-Before v0.2.0 the skill was named `gralph-docs-writer`. The command leaves an
-old folder by that name alone, so remove it yourself.
+Before v0.2.0 the skill was named `gralph-docs-writer`. The command won't touch
+an old folder by that name, so remove it yourself.
 
 The command replaces an earlier copy of the skill and exits. If the skill's
-folder is a symlink or a file, the command stops and asks you to remove it.
+folder is a symlink or a file, it stops and asks you to remove it.
 
-The skill's rules differ from this page in places. Check the file it writes
-against this page, and run the dry run before you use it:
+The skill's rules don't match this page everywhere, so check the file it writes
+against this page and do a dry run before you use it:
 
-- The skill validates with `gralph -t <tasks.yaml> --dry-run`. alr has no `-t`
-  flag. Use `alr -d <folder> --dry-run`.
+- The skill checks with `gralph -t <tasks.yaml> --dry-run`, but alr has no `-t`
+  flag. Use `alr -d <folder> --dry-run` instead.
 - The skill asks whether alr should commit after each task. If so, it ends
-  `after_task` with the commit action on [Actions](Actions). A sandbox settings
-  file inside the repository needs its own `.gitignore` line or `git reset`
-  path.
+  `after_task` with the commit action from [Actions](Actions). A sandbox
+  settings file inside the repository needs its own `.gitignore` line or
+  `git reset` path.

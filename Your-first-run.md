@@ -1,13 +1,13 @@
 # Your first run
 
-This page takes you from an empty folder to a finished two-task run. It uses
-the full-screen view, which opens in a terminal.
+This page walks you from an empty folder to a finished two-task run, using the
+full-screen view that opens in your terminal.
 
 ## Before you start
 
 - alr is installed. See [Install](Install).
 - The `claude` CLI is on your PATH.
-- You have a project folder for Claude to work in. Sessions and actions run in
+- You have a project folder for Claude to work in. Sessions and actions work in
   the folder you start `alr` from, not in the run folder.
 
 ## Steps
@@ -47,9 +47,10 @@ the full-screen view, which opens in a terminal.
          Check: `cat hello.txt` prints two lines: Hello from alr, then Second line.
    ```
 
-   The rules for this file are on [Write a task file](Write-a-task-file).
+   [Write a task file](Write-a-task-file) explains the rules for this file.
 
-3. Validate the file. A dry run starts no session and writes nothing:
+3. Check the file first. A dry run doesn't start any sessions and doesn't
+   write anything:
 
    ```sh
    alr -d my-run --dry-run
@@ -64,7 +65,8 @@ the full-screen view, which opens in a terminal.
    my-run/tasks.yaml is valid
    ```
 
-4. Choose how sessions run. There is no default, so a run needs one of these:
+4. Pick how sessions should run. There's no default, so you need one of
+   these:
 
    - A sandbox preset. Add `--sandbox tight` to the command in step 5. alr
      writes `my-run/sandbox.json` for you when the run starts.
@@ -73,10 +75,11 @@ the full-screen view, which opens in a terminal.
    - No sandbox, with no permission checks. Add `--yolo` to the command in
      step 5. Claude can run any command you can run.
 
-   See [Permissions and the sandbox](Permissions-and-the-sandbox). This example
-   uses `--yolo`. If you skip this step, the view asks you in a dialog.
+   [Permissions and the sandbox](Permissions-and-the-sandbox) has the details.
+   This example uses `--yolo`. If you skip this step, the view asks you in a
+   dialog.
 
-5. Change to the project folder and start the view. Use the path to `my-run`
+5. Go to the project folder and start the view, using the path to `my-run`
    from there:
 
    ```sh
@@ -84,19 +87,19 @@ the full-screen view, which opens in a terminal.
    alr -d <path-to-my-run> --yolo
    ```
 
-   The view opens with the run folder already set. The Permissions setting
-   reads "skip" because of `--yolo`. The task file has no commit action, so this
-   run makes no git commits. See [Actions](Actions).
+   The view opens with the run folder already filled in. Permissions reads
+   "skip" because of `--yolo`. The task file has no commit action, so this run
+   doesn't make any git commits. See [Actions](Actions) if you want one.
 
    ![The view before Start, with the run folder loaded](images/view-full-ready.png)
 
    *The view before Start. The Tasks pane lists the pending tasks and the Task
-   pane shows the one under the cursor. This capture is from a four-task run
-   with a sandbox, so its strip reads `sandbox` where yours reads `skip`.*
+   pane shows the one the cursor is on. This capture is from a four-task run
+   with a sandbox, so its strip says `sandbox` where yours says `skip`.*
 
-6. Press `s` to start the run. The view runs both tasks in order: each task
-   gets a session, then its action. The status line above the Task pane shows
-   the step that is running and how long it has taken.
+6. Press `s` to start the run. alr runs both tasks in order, giving each one a
+   session and then running its action. The status line above the Task pane
+   shows which step is running and how long it's been going.
 
    ![The view during a run](images/view-full-running.png)
 
@@ -104,27 +107,29 @@ the full-screen view, which opens in a terminal.
    an arrow and counts its time, the status line says which step is running,
    and the Task pane shows Claude's output as it arrives.*
 
-   [Reading the screen](Reading-the-screen) describes each part of the view.
+   [Reading the screen](Reading-the-screen) walks through each part of the
+   view.
 
-7. When both tasks have finished, a "Run finished" pop-up appears. Press
-   `Close`, or Esc, to dismiss it. The view stays open so you can read the
-   result. Press `q` to quit.
+7. When both tasks are done, a "Run finished" pop-up appears. Press `Close` or
+   Esc to dismiss it. The view stays open so you can read the result, and `q`
+   quits.
 
    ![The Run finished pop-up after a completed run](images/view-run-done.png)
 
    *The pop-up after a completed run. This capture is from a six-task loop; your
-   run has two tasks. The bottom line of the view then reads `done in <time>`.
-   A failed run says "Run failed" and names the failed task.*
+   run has two tasks. After it, the bottom line of the view reads
+   `done in <time>`. A failed run says "Run failed" and names the failed
+   task.*
 
    ![The full view after a completed loop](images/view-full-finished.png)
 
    *The view after a completed six-task loop. Every task is checked, and each
-   task run in this session has its time. This capture predates v0.1.1: its
-   strip shows a Commit setting, and its right pane is the old Gates & commits
-   pane, now called Actions.*
+   task that ran in this session shows its time. This capture is older than
+   v0.1.1: its strip has a Commit setting, and its right pane is the old Gates &
+   commits pane, now called Actions.*
 
-8. Find the logs. Each run writes a folder under `my-run/logs/`, named by the
-   time the run started:
+8. Take a look at the logs. Each run gets its own folder under `my-run/logs/`,
+   named for the time the run started:
 
    ```text
    my-run/logs/<timestamp>/run.jsonl
@@ -132,10 +137,11 @@ the full-screen view, which opens in a terminal.
    my-run/logs/<timestamp>/task-2.log
    ```
 
-   `task-N.log` holds what Claude and the action printed. `run.jsonl` holds the
-   events. See [Plain mode and the run log](Plain-mode-and-the-run-log).
+   `task-N.log` has everything Claude and the action printed, and `run.jsonl`
+   has the events. See
+   [Plain mode and the run log](Plain-mode-and-the-run-log).
 
-After the run, `my-run/tasks.yaml` records each task as `state: completed`.
-Running the same folder again skips completed tasks.
+When the run is over, `my-run/tasks.yaml` marks each task `state: completed`,
+and running the same folder again skips them.
 
 If a task fails, see [When a task fails](When-a-task-fails).

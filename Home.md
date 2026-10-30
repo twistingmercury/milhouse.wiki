@@ -1,9 +1,11 @@
 # alr: run a task list through Claude Code
 
-alr (Agentic Loop Runner) is a task-loop runner. It gives each task in a
-`tasks.yaml` file to a fresh Claude Code session and runs the actions you set:
-shell commands that must exit 0 before a task counts as done (`after_task`), or
-once at the end of the run (`after_run`). A commit is one such action.
+alr (Agentic Loop Runner) is a task-loop runner. You list your tasks in a
+`tasks.yaml` file, and alr hands each one to a fresh Claude Code session. You
+can also have it run shell commands for you, either after each task
+(`after_task`) or once at the end of the run (`after_run`). A task only counts
+as done when its `after_task` commands pass. A commit is just one more of those
+commands.
 
 ![A run in progress in the full-screen view](images/view-full-running.png)
 
@@ -32,5 +34,5 @@ This wiki documents alr v0.2.0.
 9. [Command-line reference](Command-line-reference): every flag, the exit codes,
    and the `--version` output.
 
-Contributors start at [Contributing](Contributing). The project's own loop
-process is in [How the loops work](How-the-loops-work).
+If you want to contribute, start at [Contributing](Contributing). How the
+project's own loops work is in [How the loops work](How-the-loops-work).

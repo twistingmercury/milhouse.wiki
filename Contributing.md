@@ -1,6 +1,6 @@
 # Contributing
 
-This page is for people who change alr. The design documents are in the
+This page is for anyone changing alr. The design documents live in the
 repository, at
 [docs/design](https://github.com/twistingmercury/agentic_loop_runner/tree/develop/docs/design).
 Start with the overview there, and read the decision records before you change
@@ -13,8 +13,8 @@ Packages under `src/alr/`:
 - `cli.py` and `main.py`: the command line, startup checks, and routing.
   `main.py` is the `alr` entry point.
 - `engine/`: the run loop, actions (`engine/actions.py`), sandbox flags, and
-  result parsing. alr runs no git of its own, so there are no commits here.
-  The engine never prints. It calls a front end for every process and event.
+  result parsing. alr runs no git of its own, so nothing here commits.
+  The engine never prints; it calls a front end for every process and event.
 - `plain/`: the plain-mode front end, the start and dry-run paths, and the
   report printed before a run.
 - `stream/`: the front end the full-screen view uses. It parses Claude's
@@ -34,7 +34,7 @@ tests.
 ```text
 Available targets:
   help              Show this help
-  test              Run analyze, then the unit tests (e2e runs in a container: make e2e)
+  test              Run analyze, then the unit tests
   analyze           Runs formatting and linting
   build             Builds the wheel, then runs the e2e tests in a container
   install           Install the locally build wheel
@@ -42,15 +42,15 @@ Available targets:
 ```
 
 - `make test` runs `make analyze` first, then `uv run pytest -n auto tests/unit`.
-- `make analyze` runs `ruff format` and `ruff check --fix`. It changes files.
+- `make analyze` runs `ruff format` and `ruff check --fix`. It edits your files.
 - `make build` builds the wheel with Docker, runs the unit tests and lint in the
   build image, then runs the end-to-end tests in a container against that wheel.
-  The wheel is written to `dist/`.
+  The wheel ends up in `dist/`.
 - `make install` installs `dist/alr-*.whl` as a uv tool. `make uninstall`
   removes it.
 
-The `test` help text mentions `make e2e`, but v0.1.1 has no `e2e` target.
-The end-to-end tests run as part of `make build`.
+There's no separate target for the end-to-end tests. They run as part of
+`make build`.
 
 For a development checkout, the README's Quick Start has the commands to sync
 dependencies and run `alr` from source.
@@ -60,10 +60,10 @@ dependencies and run `alr` from source.
 The unit tests run in-process under pytest. `make test` runs them in parallel
 with `pytest-xdist`. They use a fake `claude` placed first on `PATH`.
 
-The end-to-end tests are black-box. They run `alr` as an installed command in a
-container, against the built wheel. They share no code, fixtures, or helpers with
-the unit tests. A failure there means the installed tool behaves differently, not
-that a unit test has a bug.
+The end-to-end tests are black-box: they run `alr` as an installed command in a
+container, against the built wheel, and share no code, fixtures, or helpers with
+the unit tests. So a failure there means the installed tool behaves differently,
+not that a unit test is buggy.
 
 ## Code style
 
@@ -77,11 +77,11 @@ ruff rules.
 - Move a non-trivial loop body or callback into a named function.
 - Give each function one job. Split a long function along its seams.
 - Use type hints.
-- Write comments that explain why the code has its shape. Rewrite code that
-  needs a comment to say what it does.
-- Do not add inline lint or security suppressions such as `# noqa` or
+- Write comments that explain why the code has its shape. If code needs a
+  comment to say what it does, rewrite the code.
+- Don't add inline lint or security suppressions such as `# noqa` or
   `# nolint`. Fix the code.
-- Keep docstrings. Do not remove them in cleanup passes.
+- Keep docstrings. Don't remove them in cleanup passes.
 
 ## Branches and pull requests
 
@@ -92,8 +92,8 @@ ruff rules.
 
 Each release has a version tag such as `v0.1.1`, a `CHANGELOG.md` entry in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and a version
-bump commit. The version in `pyproject.toml` is not the release version: the
-build sets it from the newest tag.
+bump commit. The version in `pyproject.toml` isn't the release version: the
+build takes it from the newest tag.
 
 The project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Before 1.0, minor and patch releases can change behavior, and the changelog
