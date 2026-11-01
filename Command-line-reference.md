@@ -76,7 +76,7 @@ exits 2. A commit is now an action in the task file; see
 - `0`: success. Every task completed, or every task was already completed. A
   dry run of a valid file with no failed task passes too, and so do `--version`,
   `--help`, and a successful `--install-skill`.
-- `1`: a task or one of its `after_task` actions failed, or the run hit an error
+- `1`: a task or one of its actions failed, or the run hit an error
   after it started, such as a save of the task file that failed mid-run. The
   `error:` line says which.
 - `2`: usage error, caught before the run starts. For example: an

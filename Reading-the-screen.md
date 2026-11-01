@@ -121,7 +121,7 @@ The status line tells you where the run is. Left to right:
 
 1. `task n of N`: the task that's running, out of the tasks that were pending at Start.
 2. The step: `session` or `action k of M: <command>`, where M is the number of
-   `after_task` actions.
+   actions the running task has: its own plus the `after_task` ones.
 3. The step's time.
 4. `run <time>`: the time since Start.
 

@@ -58,15 +58,21 @@ alr -d <folder> --dry-run
    --  ---------  ----
     1  PENDING    Create hello.txt
     2  PENDING    Add a second line to hello.txt
+task 2 actions: grep -c . hello.txt: 10m (default)
 after_task: test -s hello.txt: 1m (action)
 after_run: git push --dry-run: 10m (default)
 my-run/tasks.yaml is valid
 ```
 
-Each `after_task:` or `after_run:` line shows the timeout the action would get
-and where it came from: `flag` for `--action-timeout`, `action` for the file, or
-`default` for the 10 minute limit. With a sandbox file, a `sandbox settings:`
-line names it. With `--sandbox`, the line reads
+Each `task <id> actions:`, `after_task:`, or `after_run:` line shows the
+timeout the action would get and where it came from: `flag` for
+`--action-timeout`, `action` for the file, or `default` for the 10 minute
+limit. The `task <id> actions:` lines come first, one per action in a task's
+own list, in task order and then list order. Every task's actions are listed,
+completed tasks included: the dry run reports the file, not the run.
+
+With a sandbox file, a `sandbox settings:` line names it. With `--sandbox`, the
+line reads
 `sandbox settings: <folder>/sandbox.json (tight preset; written on a real run)`,
 and nothing is written.
 
@@ -160,7 +166,7 @@ The stdout and stderr lines can get mixed together, so go by the time.
 
 - `0`: The run completed, or every task was already completed. A dry run exits
   0 for a valid file with no failed task.
-- `1`: A task or one of its `after_task` actions failed, or the run hit an error
+- `1`: A task or one of its actions failed, or the run hit an error
   after it started, such as a save that failed mid-run. The `error:` line says
   which.
 - `2`: A usage error, such as an unknown flag, a removed flag such as `--commit`,

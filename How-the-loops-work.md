@@ -14,7 +14,7 @@ This is how alr's own changes get built with alr. A loop is a run folder with a
    alr doesn't check the tree, so starting clean keeps each commit down to one
    task's work.
 4. Run the loop. Sessions leave their changes in the work tree and don't
-   commit. When a task completes, alr runs its `after_task` actions, and the
+   commit. When a task completes, alr runs its own actions and then its `after_task` actions, and the
    commit action commits the work with the task's name as the message. If a
    task fails, its changes stay uncommitted. What to do next is in
    [Actions](Actions) and [When a task fails](When-a-task-fails).

@@ -4,7 +4,7 @@ alr (Agentic Loop Runner) is a task-loop runner. You list your tasks in a
 `tasks.yaml` file, and alr hands each one to a fresh Claude Code session. You
 can also have it run shell commands for you, either after each task
 (`after_task`) or once at the end of the run (`after_run`). A task only counts
-as done when its `after_task` commands pass. A commit is just one more of those
+as done when its own and `after_task` commands pass. A commit is just one more of those
 commands.
 
 ![A run in progress in the full-screen view](images/view-full-running.png)

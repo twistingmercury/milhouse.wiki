@@ -1,8 +1,8 @@
 # When a task fails
 
 A task fails when its session reports `failed`, when a session doesn't produce
-a valid result line, or when one of its `after_task` actions fails or times out
-(a commit is one of those actions). When that happens, alr stops the run, marks
+a valid result line, or when one of its own or `after_task` actions fails or
+times out (a commit is one of those actions). When that happens, alr stops the run, marks
 the task `failed`, and saves the reason. A failed `after_run` action is
 different; see [A failed after_run action](#a-failed-after_run-action). alr
 tries each task once per run and never retries on its own.
@@ -62,8 +62,8 @@ shows a Commit setting in the strip, which no longer exists.*
 
 ## A failed after_task action
 
-If an `after_task` action fails or runs out of time, the task is marked
-failed. The later actions don't run, and the run exits 1. The reason is the action's text
+If one of a task's own actions or an `after_task` action fails or runs out of
+time, the task is marked failed. The later actions don't run, and the run exits 1. The reason is the action's text
 and how it failed. A failed commit action reads the same way, and because each
 command is its own action, the reason names the one that failed:
 

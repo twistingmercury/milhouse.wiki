@@ -2,11 +2,14 @@
 
 Actions are the shell commands alr runs for you around each task: run the
 tests, commit, push, whatever you like. They live in two lists under `shared`
-in the task file. Committing is just one more action. alr doesn't know or care
-about git, so if you want a commit after every task, you ask for it here.
+in the task file, and a task can carry a list of its own. Committing is just
+one more action. alr doesn't know or care about git, so if you want a commit
+after every task, you ask for it here.
 
 The thinking behind this is in
-[ADR-026](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-026-commits-are-actions-the-task-file-has-after_task-and-after_run).
+[ADR-026](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-026-commits-are-actions-the-task-file-has-after_task-and-after_run)
+and, for a task's own list,
+[ADR-029](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-029-a-task-may-carry-its-own-actions-run-before-sharedafter_task).
 
 ## The two lists
 
@@ -34,16 +37,99 @@ shared:
 
 A few things worth knowing:
 
-- A task counts as done only when Claude says it finished and every
-  `after_task` action passes. If one fails or runs out of time, the task is
-  marked failed and the reason is that command. The actions after it don't run.
+- A task counts as done only when Claude says it finished and every action
+  passes, its own and `after_task` alike. If one fails or runs out of time, the
+  task is marked failed and the reason is that command. The actions after it
+  don't run.
 - `after_run` runs at the end of every run that has no failed task, even one
   where every task was already done. So if an `after_run` action fails, just
   run the folder again: alr skips the finished tasks and retries `after_run`.
 - Leave `after_task` out and the full-screen view asks you what it should be.
   Write `after_task: []` and it knows you want none. For `after_run`, leaving
   it out and writing `[]` mean the same thing: none.
-- Both lists go under `shared`. alr won't accept them on a single task.
+- Both lists go under `shared`. A task that wants checks of its own gets an
+  `actions` list instead; that's the next section.
+
+## A task's own actions
+
+Not every task wants the same checks. A docs task has no business waiting for
+the unit tests, and a shell-script task wants ShellCheck, not a Markdown lint.
+So a task can carry its own `actions` list. The entries look exactly like the
+shared ones: an `action` and, if you want one, a `timeout`.
+
+```yaml
+shared:
+  prompt: |
+    ...
+  after_task:
+    - action: git add -A -- :/
+    - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
+    - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
+  after_run:
+    - action: git push --dry-run
+tasks:
+  - id: 1
+    name: Update the source
+    prompt: |
+      ...
+    actions:
+      - action: uv run ruff format --check
+      - action: uv run pytest -n auto tests/unit
+        timeout: 15m
+  - id: 2
+    name: Update the README
+    prompt: |
+      ...
+    actions:
+      - action: markdownlint README.md
+  - id: 3
+    name: Update build.sh
+    prompt: |
+      ...
+    actions:
+      - action: shellcheck build/build.sh
+      - action: bats tests/build
+```
+
+Once Claude says a task finished, alr runs the task's own actions in order,
+then `after_task` in order, as one list. The order is fixed: the task's checks
+go first because they're the ones that can say the task's work is wrong, and
+the shared list goes last so the commit is the last thing that happens. There's
+no way to run something after the shared list. The first action that fails or
+runs out of time, from either list, marks the task failed and nothing after it
+runs. So a failed check in a task's own list means no commit for that task.
+
+Keep the commit in `shared.after_task`, never in a task's own list. That way
+every task is committed the same way, and a task can't forget to.
+
+A few more things worth knowing:
+
+- Leaving `actions` out and writing `actions: []` both mean none. There's no
+  "ask me" state for a task's list, and the view doesn't edit it; it lives in
+  the file.
+- A task's own actions run through `sh -c` in the folder you started `alr` from,
+  with the same variables and the same timeout rules as `after_task`. In the
+  run log they're `action_finished` events under the task, same as always.
+- A task that's already `completed` is skipped whole, its own actions included.
+- The same command in both lists runs twice. alr doesn't compare them.
+- A bad entry is refused with the task named, as in
+  `tasks[0] (id 1): actions[1]: timeout: ...`, so you know which task to fix.
+- A task may have only `id`, `name`, `prompt`, `state`, `error`, and `actions`.
+  Anything else is refused:
+
+  ```text
+  tasks[0] (id 1): action: unknown key; a task has only id, name, prompt, state, error, and actions
+  ```
+
+  alr used to drop unknown task keys quietly, but with a per-task list that's
+  a trap: `action:` typed for `actions:` would run the task with none of its
+  checks and then erase the evidence on the next save. `after_task` or
+  `after_run` on a task gets its own message, which points you at `actions`
+  and `shared`.
+
+`alr --dry-run` lists a task's own actions too, as `task <id> actions:` lines
+before the `after_task:` ones. See
+[Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 ## One command per action
 
@@ -87,12 +173,12 @@ error: loop error: task 1: Wait too long failed: action "sleep 5" timed out afte
 
 Your actions can use these:
 
-| Variable        | Value                           | Set for      |
-| --------------- | ------------------------------- | ------------ |
-| `ALR_TASK_FILE` | Absolute path of `tasks.yaml`   | both lists   |
-| `ALR_LOG_DIR`   | Absolute path of the log folder | both lists   |
-| `ALR_TASK_ID`   | The task's `id`                 | `after_task` |
-| `ALR_TASK_NAME` | The task's `name`               | `after_task` |
+| Variable        | Value                           | Set for                       |
+| --------------- | ------------------------------- | ----------------------------- |
+| `ALR_TASK_FILE` | Absolute path of `tasks.yaml`   | every action                  |
+| `ALR_LOG_DIR`   | Absolute path of the log folder | every action                  |
+| `ALR_TASK_ID`   | The task's `id`                 | a task's own and `after_task` |
+| `ALR_TASK_NAME` | The task's `name`               | a task's own and `after_task` |
 
 Put them in double quotes, as `"$ALR_TASK_NAME"`, so the shell treats the
 value as text and never as a command. `after_run` actions don't get the two

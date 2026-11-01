@@ -54,10 +54,21 @@ Each task has these keys:
 - `prompt` (required): not blank. The text of the task.
 - `state` (optional): `pending`, `completed`, or `failed`. Empty means
   `pending`.
+- `actions` (optional): a list of actions, in the same form as `after_task`,
+  that run after this task's session and before the shared `after_task`
+  actions. Leaving it out and writing `actions: []` both mean none. See
+  [Actions](Actions#a-tasks-own-actions).
 
 alr adds an `error` key to a task when it fails, so don't write one yourself.
-Any other keys inside a task are ignored and get dropped the first time alr
-saves the file.
+Any other key inside a task is refused, and the message names the task:
+
+```text
+tasks[0] (id 1): action: unknown key; a task has only id, name, prompt, state, error, and actions
+```
+
+That `action:` for `actions:` slip is exactly why alr refuses instead of
+dropping the key: dropped, the task would run with none of its checks, and the
+next save would erase the evidence.
 
 Tasks run in file order. The `id` doesn't set the order.
 
@@ -102,8 +113,10 @@ alr won't run a file with any of these problems, and it tells you which one:
 
 - A top-level key other than `shared` and `tasks`, including a top-level
   `after_task`.
-- An unknown key inside `shared` or inside an action.
-- An `after_task` or `after_run` key inside a task.
+- An unknown key inside `shared`, inside a task, or inside an action.
+- An `after_task` or `after_run` key inside a task. The message tells you a
+  task's own actions go under `actions`, and the shared list goes under
+  `shared`.
 - The old names `shared.gates` and `cmd`, which are gone. The message tells you
   the new ones.
   See [Actions](Actions#coming-from-commit-modes-and-gates).
@@ -121,8 +134,9 @@ Check a file without running it:
 alr -d <folder> --dry-run
 ```
 
-The dry run checks the same rules. It prints the tasks, then one `after_task:`
-or `after_run:` line per action with the timeout it would use, then
+The dry run checks the same rules. It prints the tasks, then one line per
+action with the timeout it would use: `task <id> actions:` lines for the tasks'
+own actions first, then the `after_task:` and `after_run:` lines, then
 `<folder>/tasks.yaml is valid`. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
@@ -137,8 +151,9 @@ That usually means:
 
 If you want the session to run a project check, put it in the task prompt. If
 you want alr to run it after the session and stop the run when it fails, put it
-in `after_task`. A session can't always run a check, for example one that needs
-Docker or a host outside its sandbox, so hand those to an action.
+in `after_task`, or in the task's own `actions` when only that task needs it. A
+session can't always run a check, for example one that needs Docker or a host
+outside its sandbox, so hand those to an action.
 
 ## Commit and the task file
 
