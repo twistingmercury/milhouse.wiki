@@ -110,9 +110,10 @@ full-screen view that opens in your terminal.
    [Reading the screen](Reading-the-screen) walks through each part of the
    view.
 
-7. When both tasks are done, a "Run finished" pop-up appears. Press `Close` or
-   Esc to dismiss it. The view stays open so you can read the result, and `q`
-   quits.
+7. When both tasks are done, a "Run finished" pop-up appears with
+   its `Exit` button already focused. Press Enter and alr exits. (Esc dismisses
+   the pop-up instead, and the view stays open so you can read the result; `q`
+   quits.)
 
    ![The Run finished pop-up after a completed run](images/view-run-done.png)
 

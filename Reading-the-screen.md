@@ -50,8 +50,9 @@ is visible.
 - Esc: closes a dialog without answering it.
 
 Folder, Permissions, Reset, and Quit are also greyed out after a run ends. The
-view stays open after the run so you can read the result, and the Tasks and Task
-panes stay as they were. Press `q` to quit.
+view stays open after a failed or stopped run so you can read the result, and
+the Tasks and Task panes stay as they were. Press `q` to quit. After a completed
+run, the summary's Exit button ends alr for you.
 
 Dialogs are where you choose and check values. The Folder and Permissions
 dialogs apply your answer when you press OK. In the Actions dialog, Add and
@@ -163,7 +164,10 @@ second gives the outcome and the time.*
 When the run ends, a pop-up shows the outcome and the time: `Run done in <time>`
 for a completed run, `Run failed in <time>` for a failed run, or `Run stopped
 in <time>` for a stop. A failed or stopped run also gives the reason under the
-time. Press Close or Esc to dismiss it.
+time. The button is already focused, so Enter presses it. After a completed
+run the button says Exit and Enter ends alr with exit code 0. After a failed or
+stopped run it says Close: Enter closes the pop-up and the view stays open so
+you can read the panes. Esc closes the pop-up without exiting either way.
 
 The bottom line of the view repeats the outcome and the time after the pop-up
 closes, for example `done in 4m 23s`.
