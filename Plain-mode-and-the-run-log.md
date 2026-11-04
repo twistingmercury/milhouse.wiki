@@ -47,7 +47,7 @@ A failed run ends with an `error:` line on stderr. See
 
 `--dry-run` checks the task file and prints what a run would do. It doesn't
 start a session, run an action, or write anything, log folder included. You
-don't need `--yolo` or a sandbox file.
+don't need `--yolo` or a sandbox.
 
 ```sh
 alr -d <folder> --dry-run
@@ -71,10 +71,12 @@ limit. The `task <id> actions:` lines come first, one per action in a task's
 own list, in task order and then list order. Every task's actions are listed,
 completed tasks included: the dry run reports the file, not the run.
 
-With a sandbox file, a `sandbox settings:` line names it. With `--sandbox`, the
-line reads
-`sandbox settings: <folder>/sandbox.json (tight preset; written on a real run)`,
-and nothing is written.
+With a sandbox, a `sandbox settings:` line names the file. With `--sandbox`,
+the line reads `sandbox settings: <path> (<name>)`. If the file is one alr ships
+and it's not in `~/.local/alr/sandboxes/` yet, it reads
+`sandbox settings: <path> (<name>; added on a real run)`, because a real run
+would add it first. A dry run adds nothing. A `--sandbox-settings` file prints
+`sandbox settings: <path>`.
 
 alr won't do a dry run for the same reasons it won't do a real one, and it runs
 the same checks in the same order. If the file has a failed task, the dry run
@@ -115,7 +117,9 @@ a real run writes:
 
 - `run_started`: `version`, `tasks_file`, `permissions` (`sandbox` or `skip`),
   Also `sandbox_settings` and `action_timeout` when they are set
-  (`action_timeout` records `--action-timeout`).
+  (`sandbox_settings` is the absolute path of the sandbox file read, or the
+  `--sandbox-settings` path as given; `action_timeout` records
+  `--action-timeout`).
 - `task_started`: `task` (the id), `name`.
 - `session_finished`: `task`, `state`, `error` (when set), `duration`.
 - `action_finished`: `task`, `cmd`, `result` (`passed`, `failed`, or

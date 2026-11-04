@@ -4,14 +4,45 @@ Every real run has to say how Claude's sessions run: inside a sandbox, or
 with no sandbox and no permission checks. alr has no default, so a session
 never ends up unsandboxed by accident. You've got three choices:
 
-- A **preset**, `tight` or `large`. alr writes the settings file for you.
-- A **settings file** of your own, a Claude Code settings JSON file.
+- A **sandbox** from `~/.local/alr/sandboxes/`, picked by name with
+  `--sandbox <name>`.
+- A **settings file** kept somewhere else, a Claude Code settings JSON file,
+  with `--sandbox-settings <path>`.
 - **No sandbox**, `--yolo`.
 
-## Presets: `--sandbox tight|large`
+## Sandboxes: `--sandbox <name>`
 
-A preset is a fixed answer to "what may sessions touch?" that alr turns into
-a settings file, so you don't have to write one.
+A sandbox is a Claude Code settings file in `~/.local/alr/sandboxes/`. Its name
+is the file name without `.json`. `--sandbox tight` reads `tight.json`.
+
+alr ships two, `tight.json` and `large.json`. They're ordinary files, so you
+can edit them, and you can add your own, say `my_sandbox.json`, and pick it
+with `--sandbox my_sandbox`.
+
+```sh
+alr -d <folder> --sandbox tight
+```
+
+alr reads the file in place each time a run starts. It doesn't copy it into the
+run folder, so an edit reaches the next run of every folder.
+
+What counts as a sandbox:
+
+- Every `*.json` file directly in `~/.local/alr/sandboxes/`. Subfolders and
+  dotfiles don't count.
+- A name can only have letters, digits, `-`, and `_`. A file named any other
+  way isn't listed.
+- `yolo` and `custom` are reserved. A `yolo.json` or `custom.json` isn't
+  listed, and `--sandbox custom` is an unknown name.
+
+A name with no file is a usage error, exit 2. The message lists the sandboxes
+that exist:
+
+```text
+error: --sandbox: no sandbox named typo; the sandboxes are: large, tight
+```
+
+### The shipped files
 
 - **Tight** gives sessions no network and no Docker, and hides your credential
   folders.
@@ -25,11 +56,7 @@ The credential folders are `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`,
 `files.pythonhosted.org`, `registry.npmjs.org`, `proxy.golang.org`,
 `sum.golang.org`, and `storage.googleapis.com`.
 
-```sh
-alr -d <folder> --sandbox tight
-```
-
-A preset always writes exactly the same file. Tight is this one:
+Tight is this file:
 
 ```json
 {
@@ -64,40 +91,44 @@ doesn't add to that. A session can edit `build.sh`, but it could already run
 `docker run -v /:/host` and reach the whole machine. If you don't want that,
 use Tight.
 
-### The file alr writes
+### How the files get there
 
-A preset is written to `<folder>/sandbox.json`, the same file alr reads when
-no flag is given, so the next run of that folder needs no flag and the folder
-still reproduces the run. alr treats that file as its own to replace: a preset
-overwrites whatever `sandbox.json` is there, and alr can't tell its file from
-one you wrote. Keep a hand-written file under another name and pass it with
-`--sandbox-settings`.
+Every real run checks the folder first. If `sandboxes/` or one of the shipped
+files is missing, alr adds it and prints `Added <path>` for each file. It never
+overwrites, renames, or deletes a file that's already there, so your edits
+stay. Delete `tight.json` and it comes back on the next run. To stop using a
+sandbox, stop picking it.
 
-alr writes the file when the run starts, once every check has passed. In the
-view that's when you press Start; Cancel or Quit throws the choice away. If alr
-won't start, the folder is left as it was, and `--dry-run` prints the path and
-writes nothing. If alr can't write `sandbox.json`, it won't start at all. The
-reason it gives is `sandbox-file-unwritable`, exit 3.
+A dry run writes nothing, so it adds nothing.
 
-The file alr writes is a regular file. If `sandbox.json` is a symlink, a
-preset replaces the link itself, not the file it points to. If it's a
-folder, alr won't run it.
+Because alr never overwrites, a new alr that ships a changed `tight.json` or
+`large.json` doesn't change your copy. To get the new one, move yours aside and
+run alr again.
 
-## No sandbox: `--yolo`
+### Letting commands out of the sandbox
 
-`--yolo` runs each session with `claude --print --dangerously-skip-permissions`.
-Claude can then run any command and edit any file your user can, without
-asking. Only use it in a folder you trust and can restore.
+A sandbox file can let named commands out. `sandbox.excludedCommands` lists
+them, and matching `permissions.allow` rules let an unattended session run
+them. Large does this for `docker *`, `./build/build.sh`, and
+`./build/build.sh *`.
 
-```sh
-alr -d <folder> --yolo
+A Bash call only leaves the sandbox when the exclusions cover every command in
+it. So your task prompts need to tell the session to run such a command as its
+own call, exactly as listed, with no redirect, pipe, `;`, `&&`, or `echo`
+around it. See [Write a task file](Write-a-task-file#prompts-and-the-sandbox).
+
+### Writes outside the project
+
+A sandboxed session can write inside the project and nowhere else. A tool that
+caches under your home folder fails, uv with its `~/.cache/uv` for one. Add the
+folder to `sandbox.filesystem.allowWrite` in the sandbox file, or have the task
+use a cache inside the project:
+
+```json
+{"sandbox":{"filesystem":{"allowWrite":["~/.cache/uv"]}}}
 ```
 
-## Your own settings file: `--sandbox-settings`
-
-A sandboxed session runs with a Claude Code settings file. alr passes it as
-`--settings` with `--permission-mode acceptEdits`. alr only reads the file, when the
-run starts, and never writes to it.
+### Rules for every sandbox file
 
 alr sets three keys in the sandbox block, whatever the file says:
 
@@ -107,8 +138,28 @@ alr sets three keys in the sandbox block, whatever the file says:
 - `sandbox.failIfUnavailable`: `true`. The run stops instead of continuing
   unsandboxed.
 
-Everything else in the file goes to Claude as is. The file has to be a JSON
-object. Here's a small example:
+Everything else in the file goes to Claude as is, passed as `--settings` with
+`--permission-mode acceptEdits`. A hand edit can't weaken the three keys.
+
+The file has to be a JSON object, and its `sandbox` key, if it has one, has to
+be an object too. alr won't run with a file that's unreadable or breaks that
+rule. It stops with `invalid-sandbox-settings`, exit 3, and names the flag and
+the file:
+
+```text
+error: refused: invalid-sandbox-settings: --sandbox my_sandbox: <path>: must be a JSON object
+```
+
+## Your own settings file: `--sandbox-settings`
+
+For a settings file kept anywhere else, pass its path. alr reads it as it is
+and never writes to it. The same rules apply, and a refusal reads:
+
+```text
+error: refused: invalid-sandbox-settings: --sandbox-settings <path>: must be a JSON object
+```
+
+Here's a small example file:
 
 ```json
 {"sandbox":{"filesystem":{"denyRead":["~/"]}}}
@@ -120,8 +171,15 @@ With that file, each session gets this argument after `--settings`:
 {"sandbox":{"filesystem":{"denyRead":["~/"]},"enabled":true,"allowUnsandboxedCommands":false,"failIfUnavailable":true}}
 ```
 
-A preset's file carries the same three keys, so the file alone describes the
-box. alr still forces them at run time, so a hand edit can't weaken them.
+## No sandbox: `--yolo`
+
+`--yolo` runs each session with `claude --print --dangerously-skip-permissions`.
+Claude can then run any command and edit any file your user can, without
+asking. Only use it in a folder you trust and can restore.
+
+```sh
+alr -d <folder> --yolo
+```
 
 ## What the sandbox does not cover
 
@@ -136,27 +194,38 @@ before you run it. See [Actions](Actions).
 any two together are a usage error, exit 2. Otherwise alr takes the first of
 these that applies:
 
-1. One of the three flags: that answer. `--sandbox` and `--yolo` win over a
-   `sandbox.json` in the run folder, and `--sandbox` replaces it.
-2. `<folder>/sandbox.json`: when it exists and no flag is given, the run is
-   sandboxed with that file. alr won't run with a file that's unreadable or
-   isn't a JSON object; it stops with `invalid-sandbox-settings`, exit 3. If
-   alr wrote the file, someone edited it: delete it or pass `--sandbox`.
+1. One of the three flags: that answer.
+2. The config default. `~/.local/alr/config.yaml` can name a sandbox, or
+   `yolo`, under `defaults.sandbox.permissiveness.default`. It applies with or
+   without `--dir`. A name with no file is refused as `invalid-config`.
+   `custom` and `sandbox_file` are refused too: move the file into
+   `~/.local/alr/sandboxes/` and use its name as `default`.
 3. None of these: in plain mode the run stops with an error, exit 2. In the
    full-screen view a dialog asks.
 
-A dry run needs no choice and starts no session.
+A `sandbox.json` in the run folder doesn't count. alr doesn't read it and
+doesn't write it. A run folder with only that file, and no flag or default,
+stops with the error below. With `--dir`, alr also prints
+`<folder>/sandbox.json is no longer read; pick a sandbox with --sandbox <name>`
+and leaves the file alone. To keep using it, move it into
+`~/.local/alr/sandboxes/` under a name you'll pick.
+
+A dry run needs no choice and starts no session. If you do pass a sandbox, it
+checks the file and prints its path. See
+[Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 Plain mode records the choice in the first line of `run.jsonl`, as
-`"permissions":"sandbox"` or `"permissions":"skip"`. The file in the folder is
-the record of which preset ran. See
+`"permissions":"sandbox"` or `"permissions":"skip"`, and the path of the file
+that was read as `sandbox_settings`. See
 [Plain mode and the run log](Plain-mode-and-the-run-log).
 
 Here's what those errors look like:
 
 ```text
-error: pass --sandbox-settings <path>, or --yolo to run without a sandbox
+error: pass --sandbox <name>, --sandbox-settings <path>, or --yolo to run without a sandbox; the sandboxes are: large, tight
 ```
+
+When the folder has no sandboxes, the list reads `(none)`.
 
 ```text
 error: --sandbox-settings and --yolo cannot be used together
@@ -169,40 +238,38 @@ error: --sandbox cannot be used with --sandbox-settings or --yolo
 ## The full-screen view
 
 If nothing's been chosen, the view opens the permissions dialog before a run
-can start. You can press `p` to open it any time before Start. The options, in
-order:
+can start. You can press `p` to open it any time before Start. One list of
+choices, in order:
 
-- **Use the settings file `<path>`.** Only shown when a file already answers
-  the question: the run folder's `sandbox.json`, or the `--sandbox-settings` file.
-  Nothing is written.
-- **Tight sandbox.**
-- **Large sandbox.**
+- **Use the settings file `<path>`.** Only shown when you gave
+  `--sandbox-settings`. Nothing is written.
+- Every sandbox, by name.
 - **Skip permissions (no sandbox).** Same as `--yolo`.
 
 Whatever answered the question at launch starts selected. With nothing
-given, Tight does.
+given, `tight` does, or the first name if there's no `tight`.
 
-![The permissions dialog with the run folder's own file chosen](images/view-permissions-presets-dialog.png)
+Next to the list, a preview shows the selected file exactly as it is on disk,
+under its path. The list is read when the dialog opens, so a file you add while
+alr is running shows up the next time you open it.
 
-*The dialog with the run folder's own file chosen. The switches are greyed
-because a file of your own is used as it is, and the preview shows the file.*
+A file the run would refuse is still listed, with the problem in parentheses
+after its name: `not valid JSON`, `sandbox is not an object`, or
+`cannot be read`. The preview shows the problem, and OK stays off while that
+file is selected.
 
-Three switches sit under the options: sessions may reach the web, sessions may
-run Docker (outside the sandbox), and hide credential folders. Choosing a
-preset sets them. Moving one takes you off the preset, and the strip then reads
-`sandbox (tight, adjusted)` or `sandbox (large, adjusted)`. The switches are
-greyed out when the folder's file or Skip is chosen. The command line has the two
-presets but no switches.
+![The permissions dialog with a sandbox chosen](images/view-permissions-presets-dialog.png)
 
-![The permissions dialog with the Large preset chosen, showing the file it writes](images/view-permissions-large-preset.png)
+*The permissions dialog.*
 
-*The dialog with Large chosen. The preview shows the file alr writes to the run
-folder's `sandbox.json` when you press Start.*
+![The permissions dialog with the Large sandbox chosen](images/view-permissions-large-preset.png)
 
-OK keeps the choice; Start writes the file. Cancel, or Esc, leaves the choice
-as it was. Start stays off until a choice is made. The strip shows the choice
-as `Permissions: sandbox (tight)`, `sandbox (large)`, `sandbox` for a file,
-`skip`, or `not chosen`.
+*The dialog with Large chosen. The preview shows the file.*
+
+OK keeps the choice. Cancel, or Esc, leaves the choice as it was. Start stays
+off until a choice is made. Nothing is written when you press Start. The strip
+shows the choice as `Permissions: sandbox (<name>)`, `sandbox (<path>)` for a
+`--sandbox-settings` file, `skip`, or `not chosen`.
 
 ## Related
 
@@ -210,5 +277,7 @@ as `Permissions: sandbox (tight)`, `sandbox (large)`, `sandbox` for a file,
 - [Reading the screen](Reading-the-screen) shows where the permissions setting
   appears.
 - [Command-line reference](Command-line-reference) lists the three flags.
+- [Write a task file](Write-a-task-file#prompts-and-the-sandbox) says how to
+  word a prompt that runs a command outside the sandbox.
 - The design is in
-  [ADR-027](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-027-sandbox-presets-alr-writes-the-run-folders-sandboxjson).
+  [ADR-032](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-032-sandboxes-are-files-in-the-config-folder-picked-by-name).

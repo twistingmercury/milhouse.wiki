@@ -16,9 +16,9 @@ The strip holds the Permissions and Logging settings and the Start button.
 There's no Commit setting, because a commit is an action in the task file. See
 [Actions](Actions).
 
-- **Permissions.** Shows what you picked: `sandbox (tight)`, `sandbox (large)`,
-  `sandbox` for a settings file of your own, `skip`, or `not chosen`. A preset
-  with a moved switch reads `sandbox (tight, adjusted)`. See
+- **Permissions.** Shows what you picked: `sandbox (<name>)`, such as
+  `sandbox (tight)`, `sandbox (<path>)` for a `--sandbox-settings` file, `skip`,
+  or `not chosen`. See
   [Permissions and the sandbox](Permissions-and-the-sandbox).
 - **Logging.** `on` writes the run's log folder, and `off` doesn't write one.
   The dropdown locks once the run starts.
@@ -43,7 +43,7 @@ is visible.
 - `r`, **(r)eset**: asks, then sets failed tasks back to pending. Greyed out
   during a run.
 - `t`, **(t)asks**: shows `tasks.yaml`, read-only. Works at any time.
-- `x`, **sandbo(x)**: shows the sandbox settings file, read-only. Works at any
+- `x`, **sandbo(x)**: shows the chosen sandbox file, read-only. Works at any
   time.
 - `q`, **(q)uit**: quits the view when no run is going. Greyed out during a run.
 - Ctrl-C: stops the run. With no run going, exits the view.

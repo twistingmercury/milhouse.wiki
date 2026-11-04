@@ -14,7 +14,7 @@ you haven't passed `--plain` or `--dry-run`. Otherwise it prints plain text. See
 | -------------------- | ----- | ------------ | ---------- | ---------------- |
 | `--dir`              | `-d`  | `<folder>`   | none       | Run folder       |
 | `--dry-run`          |       | -            | off        | Check file only  |
-| `--sandbox`          |       | `<preset>`   | none       | Sandbox preset   |
+| `--sandbox`          |       | `<name>`     | none       | Pick a sandbox   |
 | `--sandbox-settings` |       | `<path>`     | none       | Sandbox settings |
 | `--yolo`             |       | -            | off        | No sandbox       |
 | `--reset-failed`     |       | -            | off        | Reset failures   |
@@ -29,23 +29,26 @@ out the value names, so the table adds them.
 
 ## Details
 
-- `--dir <folder>`: uses `<folder>/tasks.yaml` and, when it exists,
-  `<folder>/sandbox.json`. Required with `--plain` and `--dry-run`. The view
-  asks for it if it's missing.
+- `--dir <folder>`: uses `<folder>/tasks.yaml`. Required with `--plain` and
+  `--dry-run`. The view asks for it if it's missing. A `<folder>/sandbox.json`
+  is not read; alr prints
+  `<folder>/sandbox.json is no longer read; pick a sandbox with --sandbox <name>`
+  when it finds one.
 - `--dry-run`: checks the task file and prints a report. It doesn't
   start a session, run an action, or write anything. You can't combine it with
   `--reset-failed`.
-- `--sandbox <preset>`: runs sessions in Claude's sandbox with a preset,
-  `tight` or `large`. The preset is written to `<folder>/sandbox.json` when the
-  run starts, replacing any file already there. A dry run writes nothing.
+- `--sandbox <name>`: runs sessions in Claude's sandbox with the file
+  `<name>.json` from `~/.local/alr/sandboxes/`. alr ships `tight` and `large`,
+  and any other `*.json` you put there works too. alr reads the file in place
+  and writes nothing to the run folder. A name with no file exits 2 and lists
+  the sandboxes that exist. `yolo` and `custom` are reserved names.
 - `--sandbox-settings <path>`: runs sessions in Claude's sandbox with this
   Claude Code settings file.
-- `--yolo`: runs sessions with no sandbox and no permission checks. It wins over
-  a folder's `sandbox.json`.
+- `--yolo`: runs sessions with no sandbox and no permission checks.
 
-A real run needs one of `--sandbox`, `--sandbox-settings`, a `sandbox.json` in
-the run folder, or `--yolo`. Pass any two of the three flags and alr exits 2. In the
-view, a dialog asks if you give none. See
+A real run needs one of `--sandbox`, `--sandbox-settings`, `--yolo`, or a
+sandbox default in `~/.local/alr/config.yaml`. Pass any two of the three flags
+and alr exits 2. In the view, a dialog asks if you give none. See
 [Permissions and the sandbox](Permissions-and-the-sandbox).
 
 - `--reset-failed`: sets every failed task back to `pending` before the run,
@@ -82,8 +85,8 @@ exits 2. A commit is now an action in the task file; see
 - `2`: usage error, caught before the run starts. For example: an
   unknown flag, a flag with no value, a removed flag such as `--commit`, a
   missing `-d` in plain mode or a dry run, a run folder with no `tasks.yaml`,
-  two of `--sandbox`, `--sandbox-settings`, and `--yolo`, or none of them in
-  plain mode,
+  two of `--sandbox`, `--sandbox-settings`, and `--yolo`, a `--sandbox` name
+  with no file, or none of them (and no config default) in plain mode,
   `--reset-failed` with `--dry-run`, and a bad `--action-timeout`.
 - `3`: alr wouldn't start. Nothing ran, no run log was written, and the task
   file is untouched. The first stderr line gives the reason.
@@ -108,13 +111,11 @@ The reason is one of the words below. The text after it is the message.
 
 - `failed-tasks`: the task file holds a failed task. The table prints first.
 - `invalid-task-file`: the task file can't be read, parsed, or validated.
-- `invalid-sandbox-settings`: the sandbox settings file is unreadable or
-  invalid.
+- `invalid-sandbox-settings`: the sandbox file is unreadable or invalid. The
+  message names the flag and the file.
 - `log-unwritable`: the run log folder can't be created or opened.
 - `task-file-unwritable`: saving the task file at startup failed. This is the
   `--reset-failed` reset, or, in the view, the actions it saves when it starts.
-- `sandbox-file-unwritable`: a preset's `sandbox.json` could not be written to
-  the run folder.
 
 The reasons `dirty-tree`, `task-file-visible`, `log-folder-visible`,
 `git-error`, and `locked` were removed in v0.1.1, with the code that raised them.

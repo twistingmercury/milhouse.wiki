@@ -68,10 +68,11 @@ full-screen view that opens in your terminal.
 4. Pick how sessions should run. There's no default, so you need one of
    these:
 
-   - A sandbox preset. Add `--sandbox tight` to the command in step 5. alr
-     writes `my-run/sandbox.json` for you when the run starts.
-   - A sandbox with your own settings file. Put a `sandbox.json` in `my-run`,
-     or pass `--sandbox-settings <file>`.
+   - A sandbox by name. Add `--sandbox tight` to the command in step 5. alr
+     reads `~/.local/alr/sandboxes/tight.json`.
+   - A sandbox with your own settings file. Put it in
+     `~/.local/alr/sandboxes/` and pick it by name, or pass
+     `--sandbox-settings <file>`.
    - No sandbox, with no permission checks. Add `--yolo` to the command in
      step 5. Claude can run any command you can run.
 

@@ -24,7 +24,7 @@ This wiki documents alr v0.2.0.
    rules.
 4. [Reading the screen](Reading-the-screen): each part of the full-screen view.
 5. [Permissions and the sandbox](Permissions-and-the-sandbox): choose how
-   sessions run, with a preset or your own file.
+   sessions run, with a sandbox file or none.
 6. [Plain mode and the run log](Plain-mode-and-the-run-log): output without the
    view, the log folder, and exit codes.
 7. [Actions](Actions): run a command after each task or after the run, such as

@@ -155,6 +155,29 @@ in `after_task`, or in the task's own `actions` when only that task needs it. A
 session can't always run a check, for example one that needs Docker or a host
 outside its sandbox, so hand those to an action.
 
+## Prompts and the sandbox
+
+A sandboxed session runs inside the sandbox you picked. See
+[Permissions and the sandbox](Permissions-and-the-sandbox). Three things matter
+when you write a prompt:
+
+- Writes outside the project are blocked. A tool that caches under your home
+  folder, such as uv with `~/.cache/uv`, fails unless the sandbox file adds that
+  folder to `sandbox.filesystem.allowWrite`. Or have the task use a cache inside
+  the project.
+- A sandbox file can let named commands out of the sandbox with
+  `sandbox.excludedCommands` and matching `permissions.allow` rules. The
+  shipped `large.json` does this for `docker *`, `./build/build.sh`, and
+  `./build/build.sh *`. Tight lets nothing out, so Docker is out of reach.
+- A Bash call only leaves the sandbox when the exclusions cover every command
+  in it. Tell the session to run such a command as its own call, exactly as
+  listed, with no redirect, pipe, `;`, `&&`, or `echo`. Otherwise the call stays
+  inside the sandbox and fails.
+
+For example, with Large, write "Run `./build/build.sh` on its own." and not
+"Run `./build/build.sh && echo done`." Read the sandbox file the run will use
+and copy its command strings into the prompt.
+
 ## Commit and the task file
 
 alr has no commit mode, and it doesn't check whether git can see `tasks.yaml`.
@@ -185,6 +208,6 @@ against this page and do a dry run before you use it:
 - The skill checks with `gralph -t <tasks.yaml> --dry-run`, but alr has no `-t`
   flag. Use `alr -d <folder> --dry-run` instead.
 - The skill asks whether alr should commit after each task. If so, it ends
-  `after_task` with the commit action from [Actions](Actions). A sandbox
-  settings file inside the repository needs its own `.gitignore` line or
+  `after_task` with the commit action from [Actions](Actions). A
+  `--sandbox-settings` file inside the repository needs its own `.gitignore` line or
   `git reset` path.

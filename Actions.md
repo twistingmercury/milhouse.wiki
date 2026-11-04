@@ -213,8 +213,8 @@ one is for:
 
 The run folder (`tasks.yaml` and `logs/`) has to be inside the git work tree
 for the `git reset` action. If it's outside, git refuses the paths (exit 128),
-so drop that action and keep the run folder out of the repository. A sandbox
-settings file inside the repository needs its own `.gitignore` line or
+so drop that action and keep the run folder out of the repository. A
+`--sandbox-settings` file inside the repository needs its own `.gitignore` line or
 `git reset` path too.
 
 To commit once for the whole run instead, put the same three actions in
