@@ -16,8 +16,8 @@ a settings file, so you don't have to write one.
 - **Tight** gives sessions no network and no Docker, and hides your credential
   folders.
 - **Large** lets sessions reach a fixed list of package and source hosts, and
-  runs `docker *` outside the sandbox, with your full access. It also hides the
-  credential folders.
+  lets them run `docker` and `./build/build.sh` outside the sandbox, with your
+  full access. It also hides the credential folders.
 
 The credential folders are `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`,
 `~/.netrc`, and `~/.claude`. The hosts are `github.com`,
@@ -44,10 +44,25 @@ A preset always writes exactly the same file. Tight is this one:
 }
 ```
 
-Large adds `network.allowedDomains` with the host list and
-`excludedCommands: ["docker *"]`. Docker is the one thing that weakens the
-sandbox: an excluded command runs with your full access, and `docker *` covers
-everything Docker can do, including a compose file the session just wrote.
+Large adds `network.allowedDomains` with the host list, plus two things for
+Docker:
+
+- `sandbox.excludedCommands: ["docker *", "./build/build.sh", "./build/build.sh *"]`
+  runs those commands outside the sandbox.
+- A top-level `permissions.allow` of `Bash(docker *)`, `Bash(./build/build.sh)`,
+  and `Bash(./build/build.sh *)`. A command outside the sandbox still goes
+  through Claude Code's permission check, and an unattended session has nobody
+  to approve it, so without these rules `docker` was just denied.
+
+`./build/build.sh` is on the list because it calls Docker, and inside the
+sandbox it can't reach the Docker socket.
+
+Docker is the one thing that weakens the sandbox: an excluded command runs with
+your full access, and `docker *` covers everything Docker can do, including a
+compose file the session just wrote. Running `build.sh` outside the sandbox
+doesn't add to that. A session can edit `build.sh`, but it could already run
+`docker run -v /:/host` and reach the whole machine. If you don't want that,
+use Tight.
 
 ### The file alr writes
 
