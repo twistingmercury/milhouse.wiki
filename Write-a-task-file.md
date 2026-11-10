@@ -188,19 +188,38 @@ with `git reset`; see [Actions](Actions#committing-after-each-task).
 
 ## Generate a task file with Claude Code
 
-alr comes with a skill, `alr-task-file`, that has Claude Code write
-`tasks.yaml` from a plan or a build document. To install it into
-`~/.claude/skills`:
+alr comes with two skills for Claude Code:
 
-```sh
-alr --install-skill
+- `alr-task-file` has Claude write `tasks.yaml` from a plan or a build document.
+  Every task prompt it writes ends with a `Finish:` block that tells the session
+  to end with the result line.
+- `alr-task-review` has a fresh Claude read a finished task file and point out
+  problems before you run it, such as a task that needs something a later task
+  builds. It only reports; `alr-task-file` runs it as its last step and changes
+  nothing because of what it says.
+
+You don't install them. Every time you start a run, alr makes sure both are in
+`~/.claude/skills` (or in `$CLAUDE_CONFIG_DIR/skills` if you've set that
+variable), and it tells you when it adds or updates one:
+
+```text
+Added /home/you/.claude/skills/alr-task-review
+Updated /home/you/.claude/skills/alr-task-file
 ```
 
-Before v0.2.0 the skill was named `gralph-docs-writer`. The command won't touch
-an old folder by that name, so remove it yourself.
+If both are already current, it says nothing. `alr --dry-run` tells you what it
+would do (`skill: <path> (added on a real run)`) and writes nothing.
 
-The command replaces an earlier copy of the skill and exits. If the skill's
-folder is a symlink or a file, it stops and asks you to remove it.
+Those two folders belong to alr. It replaces one whenever it differs from the
+copy that came with your alr, so don't edit them in place. That goes for a
+symlink or a file with one of those names too: alr warns and replaces it. To
+tailor a skill, copy it under another name. alr never touches any other folder
+in `~/.claude/skills`. If alr can't write the folder, it prints a warning and
+the run goes on.
+
+Before v0.2.0 the skill was named `gralph-docs-writer`. alr doesn't touch an
+old folder by that name, so remove it yourself. `alr --install-skill` is gone as
+of v0.5.1, since alr does this on its own now.
 
 The skill's rules don't match this page everywhere, so check the file it writes
 against this page and do a dry run before you use it:

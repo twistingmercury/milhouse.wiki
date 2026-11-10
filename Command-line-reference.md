@@ -1,6 +1,6 @@
 # Command-line reference
 
-Every flag of `alr` v0.2.0 is here, the same as `alr --help` lists them. Run
+Every flag of `alr` v0.5.1 is here, the same as `alr --help` lists them. Run
 `alr --help` to see them on your machine.
 
 `alr` opens the full-screen view when stdin and stdout are both terminals and
@@ -14,13 +14,13 @@ you haven't passed `--plain` or `--dry-run`. Otherwise it prints plain text. See
 | -------------------- | ----- | ------------ | ---------- | ---------------- |
 | `--dir`              | `-d`  | `<folder>`   | none       | Run folder       |
 | `--dry-run`          |       | -            | off        | Check file only  |
+| `--strict`           |       | -            | off        | Fail on warnings |
 | `--sandbox`          |       | `<name>`     | none       | Pick a sandbox   |
 | `--sandbox-settings` |       | `<path>`     | none       | Sandbox settings |
 | `--yolo`             |       | -            | off        | No sandbox       |
 | `--reset-failed`     |       | -            | off        | Reset failures   |
 | `--plain`            |       | -            | off        | Plain output     |
 | `--action-timeout`   |       | `<duration>` | per action | Limit actions    |
-| `--install-skill`    |       | -            | -          | Install skill    |
 | `--version`          | `-v`  | -            | -          | Print version    |
 | `--help`             | `-h`  | -            | -          | Print help       |
 
@@ -36,7 +36,14 @@ out the value names, so the table adds them.
   when it finds one.
 - `--dry-run`: checks the task file and prints a report. It doesn't
   start a session, run an action, or write anything. You can't combine it with
-  `--reset-failed`.
+  `--reset-failed`. Besides checking the structure, it reads your prompts and
+  commands and prints a `warning:` line for each problem it finds. It also tells
+  you which of alr's skills a real run would add or update. See
+  [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
+- `--strict`: only works with `--dry-run`, and alr exits 2 without it. Any
+  warning makes the dry run fail with `error: refused: task-file-warnings`
+  and exit 3, so you can use it as a check in a script. Without it, warnings
+  never change the result.
 - `--sandbox <name>`: runs sessions in Claude's sandbox with the file
   `<name>.json` from `~/.local/alr/sandboxes/`. alr ships `tight` and `large`,
   and any other `*.json` you put there works too. alr reads the file in place
@@ -57,11 +64,6 @@ and alr exits 2. In the view, a dialog asks if you give none. See
 - `--action-timeout <duration>`: a duration such as `90s` or `10m`. It overrides
   each action's own timeout. Without it, an action uses its own timeout, or 10
   minutes if it has none. See [Actions](Actions#timeouts).
-- `--install-skill`: copies the bundled task-file skill into `~/.claude/skills`,
-  replacing an earlier copy, and exits. The skill is named `alr-task-file`.
-  Before v0.2.0 it was `gralph-docs-writer`, and an old folder by that name in
-  `~/.claude/skills` is left alone, so remove it yourself. It doesn't touch any
-  run folder.
 - `--version`, `-v`: prints the version line described below and exits.
 - `--help`, `-h`: prints the help and exits.
 
@@ -70,15 +72,19 @@ form of `--action-timeout`.
 
 ## Removed flags
 
-`--commit` and `--gate-timeout` were removed in v0.1.1. alr won't run with either one and
-exits 2. A commit is now an action in the task file; see
-[Actions](Actions#coming-from-commit-modes-and-gates).
+`--commit` and `--gate-timeout` were removed in v0.1.1, and `--install-skill`
+in v0.5.1. alr won't run with any of them and exits 2.
+
+A commit is now an action in the task file; see
+[Actions](Actions#coming-from-commit-modes-and-gates). alr keeps its skills up
+to date on its own now; see
+[Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
 
 ## Exit codes
 
 - `0`: success. Every task completed, or every task was already completed. A
-  dry run of a valid file with no failed task passes too, and so do `--version`,
-  `--help`, and a successful `--install-skill`.
+  dry run of a valid file with no failed task passes too, and so do `--version`
+  and `--help`.
 - `1`: a task or one of its actions failed, or the run hit an error
   after it started, such as a save of the task file that failed mid-run. The
   `error:` line says which.
@@ -87,7 +93,8 @@ exits 2. A commit is now an action in the task file; see
   missing `-d` in plain mode or a dry run, a run folder with no `tasks.yaml`,
   two of `--sandbox`, `--sandbox-settings`, and `--yolo`, a `--sandbox` name
   with no file, or none of them (and no config default) in plain mode,
-  `--reset-failed` with `--dry-run`, and a bad `--action-timeout`.
+  `--reset-failed` with `--dry-run`, `--strict` without `--dry-run`, and a bad
+  `--action-timeout`.
 - `3`: alr wouldn't start. Nothing ran, no run log was written, and the task
   file is untouched. The first stderr line gives the reason.
 - `4`: an `after_run` action failed. Every task stays `completed`, and a rerun
@@ -114,6 +121,8 @@ The reason is one of the words below. The text after it is the message.
 - `invalid-sandbox-settings`: the sandbox file is unreadable or invalid. The
   message names the flag and the file.
 - `log-unwritable`: the run log folder can't be created or opened.
+- `task-file-warnings`: a `--dry-run --strict` found warnings. The message gives
+  how many.
 - `task-file-unwritable`: saving the task file at startup failed. This is the
   `--reset-failed` reset, or, in the view, the actions it saves when it starts.
 
@@ -126,7 +135,7 @@ See [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 ## `--version`
 
 ```text
-alr version: 0.2.0 linux/x86_64
+alr version: 0.5.1 linux/x86_64
 ```
 
 The line has the version, then the operating system in lowercase, a slash, and

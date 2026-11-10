@@ -24,7 +24,8 @@ Packages under `src/alr/`:
 - `record/`: the run events and the run log writer.
 
 Other modules: `tasks.py` (the task file), `durations.py`, `errors.py`,
-`skillinstall.py` (`--install-skill`), and `skills/` (the bundled skill).
+`skillinstall.py` (the startup sync of the bundled skills), and `skills/` (the
+bundled skills).
 
 Tests: `tests/unit/` holds the unit tests. `tests/e2e/` holds the end-to-end
 tests.

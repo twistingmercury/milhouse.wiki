@@ -71,12 +71,48 @@ limit. The `task <id> actions:` lines come first, one per action in a task's
 own list, in task order and then list order. Every task's actions are listed,
 completed tasks included: the dry run reports the file, not the run.
 
+After the actions, the dry run reads what your prompts and commands say and
+prints a `warning:` line for each problem it finds:
+
+```text
+warning: task 2: completion-criteria: missing
+```
+
+After `warning:` comes where it found the problem (`task <id>`,
+`shared prompt`, `after_task`, or `after_run`), the name of the check, and the
+text it's complaining about. The checks are:
+
+- `finish-block`: a task prompt doesn't end with a `Finish:` heading.
+- `completion-criteria`: a task prompt has no `Completion criteria:` heading.
+- `excluded-command-wrapped`: a prompt tells the session to run a command your
+  sandbox excludes (like `docker *`), but wrapped in a redirect, a pipe, or an
+  `echo`, which keeps it inside the sandbox where it can't work.
+- `inline-variable`: a prompt tells the session to run `NAME=value command`,
+  which the sandbox can refuse.
+- `task-file-mentioned`: a task prompt or an action names `tasks.yaml`. An
+  action can use `$ALR_TASK_FILE` instead.
+- `no-check`: a task has no actions of its own and the file has no `after_task`
+  to check it.
+
+A warning doesn't change the result: the dry run still ends with `is valid` and
+exits 0, and a real run never prints them. Add `--strict` to make any warning a
+failure (`error: refused: task-file-warnings`, exit 3). The checks only look at
+the text, so they can't tell whether a task is too big or in the wrong order.
+`alr-task-review` does that; see
+[Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
+Tasks that are already `completed` are skipped.
+
+If a real run would add or update one of alr's skills, the dry run lists it
+first, as `skill: <path> (added on a real run)`, and writes nothing.
+
 With a sandbox, a `sandbox settings:` line names the file. With `--sandbox`,
 the line reads `sandbox settings: <path> (<name>)`. If the file is one alr ships
 and it's not in `~/.local/alr/sandboxes/` yet, it reads
 `sandbox settings: <path> (<name>; added on a real run)`, because a real run
 would add it first. A dry run adds nothing. A `--sandbox-settings` file prints
-`sandbox settings: <path>`.
+`sandbox settings: <path>`. With no sandbox file at all (`--yolo`, or no sandbox
+chosen), it prints `sandbox rules skipped: no sandbox settings file` instead,
+and skips the `excluded-command-wrapped` check.
 
 alr won't do a dry run for the same reasons it won't do a real one, and it runs
 the same checks in the same order. If the file has a failed task, the dry run

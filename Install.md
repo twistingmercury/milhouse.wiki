@@ -20,7 +20,7 @@ installing it as a uv tool, so `alr` ends up on your PATH.
 1. Check out the release tag in a clone of the repository:
 
    ```sh
-   git checkout v0.2.0
+   git checkout v0.5.1
    ```
 
 2. Build the wheel from the repository root:
@@ -30,7 +30,7 @@ installing it as a uv tool, so `alr` ends up on your PATH.
    ```
 
    The build takes its version from the newest git tag and puts the wheel in
-   `dist/`, for example `dist/alr-0.1.1-py3-none-any.whl`.
+   `dist/`, for example `dist/alr-0.5.1-py3-none-any.whl`.
 
 3. Install the wheel as a uv tool:
 
@@ -48,13 +48,18 @@ installing it as a uv tool, so `alr` ends up on your PATH.
    ```
 
    ```text
-   alr version: 0.1.1 linux/x86_64
+   alr version: 0.5.1 linux/x86_64
    ```
 
    That's the version, then your operating system and architecture.
 
    Run `alr --help` to list every flag, or read the
    [Command-line reference](Command-line-reference).
+
+The first time you start a run (after the one-time setup), alr also copies its
+two Claude Code skills into `~/.claude/skills` and prints `Added <path>` for
+each. You don't install them
+yourself. See [Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
 
 If your shell says `alr` isn't found, uv's tool directory isn't on your PATH
 yet. Run `uv tool update-shell` and open a new shell.
