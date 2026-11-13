@@ -122,6 +122,51 @@ It also won't go ahead if it couldn't write to the log folder, though it
 creates nothing while it checks. The reasons are listed in
 [Command-line reference](Command-line-reference#refusal-reasons).
 
+## Validate
+
+`--validate` is a dry run with a review at the end. It prints everything the dry run
+prints, and when there's no warning, it asks a fresh Claude to read your task
+file with the `alr-task-review` skill.
+
+```sh
+alr -d <folder> --validate
+```
+
+```text
+my-run/tasks.yaml is valid
+review: asking Claude to read my-run/tasks.yaml (this uses tokens)
+task=2 | order | Task 2 needs hello.txt, which no earlier task creates | ...
+review log: my-run/logs/review-20261112T143822.log
+```
+
+The review can take a few minutes. Claude's reply is printed as it came: one
+line per finding, or `NO FINDINGS`. A copy goes to `logs/review-<timestamp>.log`
+in the run folder (mode 600, since it's Claude's words about your project). Two
+reviews in the same second get a `-1` suffix on the second log. If alr can't
+write the log, it prints a `warning: review log:` line and still shows the
+reply.
+
+Things worth knowing:
+
+- It uses tokens, and it needs `claude` on your PATH. The review session can
+  only read files; it can't change anything or run commands, and its MCP tools
+  are turned off. Your usual Claude settings, hooks included, still load.
+- If the dry run printed a warning, there's no review. alr prints
+  `review skipped: the dry run found problems; fix them and run again`. With
+  `--strict` a warning is a refusal (exit 3), so there's no review either.
+- What the review finds never changes the exit code. It's the dry run's own.
+- A review that can't run or can't finish (no `claude`, the skill missing, a
+  non-zero exit from Claude, an empty reply, or no answer within 10 minutes)
+  prints `error: review: <reason>` and exits 1. `--action-timeout` changes the
+  10 minutes.
+- Like a real run, it adds the skills and sandbox files alr ships when they're
+  missing, and says so with `Added <path>` lines. A plain `--dry-run` only
+  reports them.
+- Ctrl-C, SIGTERM, and SIGHUP (a closed terminal) stop it. They exit 130, 143,
+  and 129, and the log's last line says `stopped by` and the signal. alr also
+  stops everything Claude started. The one thing it can't clean up is alr itself
+  being killed with SIGKILL, which leaves the session running.
+
 ## The log folder
 
 A real run creates a folder under `logs/` beside the task file:
@@ -208,7 +253,7 @@ The stdout and stderr lines can get mixed together, so go by the time.
   0 for a valid file with no failed task.
 - `1`: A task or one of its actions failed, or the run hit an error
   after it started, such as a save that failed mid-run. The `error:` line says
-  which.
+  which. A `--validate` review that couldn't run or finish exits 1 too.
 - `2`: A usage error, such as an unknown flag, a removed flag such as `--commit`,
   or a missing `-d` in plain mode.
 - `3`: alr wouldn't start. Nothing ran and no log was written. The first stderr
@@ -217,6 +262,7 @@ The stdout and stderr lines can get mixed together, so go by the time.
 - `4`: An `after_run` action failed. Every task stays `completed`, and
   `run_finished` records `"result":"run_failed"`. See
   [When a task fails](When-a-task-fails#a-failed-after_run-action).
+- `129`: A `--validate` stopped by SIGHUP, such as a closed terminal.
 - `130` or `143`: Stopped by SIGINT (Ctrl-C) or SIGTERM. `run_finished` records
   `"result":"stopped"`.
 

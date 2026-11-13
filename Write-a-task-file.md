@@ -140,6 +140,11 @@ own actions first, then the `after_task:` and `after_run:` lines, then
 `<folder>/tasks.yaml is valid`. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
+Want a second opinion before you run it? `alr -d <folder> --validate` does the
+dry run and then has a fresh Claude read the file with `alr-task-review`. It uses
+tokens and can take a few minutes. See
+[Plain mode and the run log](Plain-mode-and-the-run-log#validate).
+
 ## Scope each task
 
 I'd suggest keeping each task small enough to finish and check in one session.
@@ -195,8 +200,8 @@ alr comes with two skills for Claude Code:
   to end with the result line.
 - `alr-task-review` has a fresh Claude read a finished task file and point out
   problems before you run it, such as a task that needs something a later task
-  builds. It only reports; `alr-task-file` runs it as its last step and changes
-  nothing because of what it says.
+  builds. It only reports. `alr-task-file` runs it through `alr --validate` as
+  its last step and changes nothing because of what it says.
 
 You don't install them. Every time you start a run, alr makes sure both are in
 `~/.claude/skills` (or in `$CLAUDE_CONFIG_DIR/skills` if you've set that
@@ -224,8 +229,6 @@ of v0.5.1, since alr does this on its own now.
 The skill's rules don't match this page everywhere, so check the file it writes
 against this page and do a dry run before you use it:
 
-- The skill checks with `gralph -t <tasks.yaml> --dry-run`, but alr has no `-t`
-  flag. Use `alr -d <folder> --dry-run` instead.
 - The skill asks whether alr should commit after each task. If so, it ends
   `after_task` with the commit action from [Actions](Actions). A
   `--sandbox-settings` file inside the repository needs its own `.gitignore` line or

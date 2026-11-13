@@ -1,10 +1,10 @@
 # Command-line reference
 
-Every flag of `alr` v0.5.1 is here, the same as `alr --help` lists them. Run
+Every flag of `alr` v0.5.2 is here, the same as `alr --help` lists them. Run
 `alr --help` to see them on your machine.
 
 `alr` opens the full-screen view when stdin and stdout are both terminals and
-you haven't passed `--plain` or `--dry-run`. Otherwise it prints plain text. See
+you haven't passed `--plain`, `--dry-run`, or `--validate`. Otherwise it prints plain text. See
 [Reading the screen](Reading-the-screen) and
 [Plain mode and the run log](Plain-mode-and-the-run-log).
 
@@ -14,6 +14,7 @@ you haven't passed `--plain` or `--dry-run`. Otherwise it prints plain text. See
 | -------------------- | ----- | ------------ | ---------- | ---------------- |
 | `--dir`              | `-d`  | `<folder>`   | none       | Run folder       |
 | `--dry-run`          |       | -            | off        | Check file only  |
+| `--validate`         |       | -            | off        | Dry run + review |
 | `--strict`           |       | -            | off        | Fail on warnings |
 | `--sandbox`          |       | `<name>`     | none       | Pick a sandbox   |
 | `--sandbox-settings` |       | `<path>`     | none       | Sandbox settings |
@@ -29,8 +30,8 @@ out the value names, so the table adds them.
 
 ## Details
 
-- `--dir <folder>`: uses `<folder>/tasks.yaml`. Required with `--plain` and
-  `--dry-run`. The view asks for it if it's missing. A `<folder>/sandbox.json`
+- `--dir <folder>`: uses `<folder>/tasks.yaml`. Required with `--plain`,
+  `--dry-run`, and `--validate`. The view asks for it if it's missing. A `<folder>/sandbox.json`
   is not read; alr prints
   `<folder>/sandbox.json is no longer read; pick a sandbox with --sandbox <name>`
   when it finds one.
@@ -40,10 +41,21 @@ out the value names, so the table adds them.
   commands and prints a `warning:` line for each problem it finds. It also tells
   you which of alr's skills a real run would add or update. See
   [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
-- `--strict`: only works with `--dry-run`, and alr exits 2 without it. Any
-  warning makes the dry run fail with `error: refused: task-file-warnings`
-  and exit 3, so you can use it as a check in a script. Without it, warnings
-  never change the result.
+- `--validate`: does everything `--dry-run` does, and then, if the dry run
+  printed no warning, starts a fresh Claude Code session that reads your task
+  file with the `alr-task-review` skill. It prints what Claude says, one line
+  per finding or `NO FINDINGS`, and keeps a copy in
+  `<folder>/logs/review-<timestamp>.log`. It uses tokens, and it needs `claude`
+  on your PATH. What the review finds never changes the exit code. A review that
+  can't run or can't finish prints `error: review: <reason>` and exits 1. Like
+  a real run, it adds the skills and sandbox files alr ships when they're
+  missing. You can't combine it with `--reset-failed`. See
+  [Plain mode and the run log](Plain-mode-and-the-run-log#validate).
+- `--strict`: only works with `--dry-run` or `--validate`, and alr exits 2
+  without one of them. Any warning makes the dry run fail with
+  `error: refused: task-file-warnings` and exit 3, so you can use it as a check
+  in a script. With `--validate` that also means no review. Without it,
+  warnings never change the result.
 - `--sandbox <name>`: runs sessions in Claude's sandbox with the file
   `<name>.json` from `~/.local/alr/sandboxes/`. alr ships `tight` and `large`,
   and any other `*.json` you put there works too. alr reads the file in place
@@ -87,18 +99,21 @@ to date on its own now; see
   and `--help`.
 - `1`: a task or one of its actions failed, or the run hit an error
   after it started, such as a save of the task file that failed mid-run. The
-  `error:` line says which.
+  `error:` line says which. A `--validate` review that couldn't run or finish
+  exits 1 too.
 - `2`: usage error, caught before the run starts. For example: an
   unknown flag, a flag with no value, a removed flag such as `--commit`, a
-  missing `-d` in plain mode or a dry run, a run folder with no `tasks.yaml`,
+  missing `-d` in plain mode, a dry run, or a validate, a run folder with no `tasks.yaml`,
   two of `--sandbox`, `--sandbox-settings`, and `--yolo`, a `--sandbox` name
   with no file, or none of them (and no config default) in plain mode,
-  `--reset-failed` with `--dry-run`, `--strict` without `--dry-run`, and a bad
-  `--action-timeout`.
+  `--reset-failed` with `--dry-run` or `--validate`, `--strict` without
+  `--dry-run` or `--validate`, and a bad `--action-timeout`.
 - `3`: alr wouldn't start. Nothing ran, no run log was written, and the task
   file is untouched. The first stderr line gives the reason.
 - `4`: an `after_run` action failed. Every task stays `completed`, and a rerun
   retries `after_run`.
+- `129`: a `--validate` stopped by SIGHUP, such as a closed terminal. A real run
+  doesn't handle SIGHUP.
 - `130`: stopped by SIGINT (Ctrl-C).
 - `143`: stopped by SIGTERM.
 
@@ -121,7 +136,7 @@ The reason is one of the words below. The text after it is the message.
 - `invalid-sandbox-settings`: the sandbox file is unreadable or invalid. The
   message names the flag and the file.
 - `log-unwritable`: the run log folder can't be created or opened.
-- `task-file-warnings`: a `--dry-run --strict` found warnings. The message gives
+- `task-file-warnings`: a `--dry-run --strict` (or `--validate --strict`) found warnings. The message gives
   how many.
 - `task-file-unwritable`: saving the task file at startup failed. This is the
   `--reset-failed` reset, or, in the view, the actions it saves when it starts.
@@ -135,7 +150,7 @@ See [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 ## `--version`
 
 ```text
-alr version: 0.5.1 linux/x86_64
+alr version: 0.5.2 linux/x86_64
 ```
 
 The line has the version, then the operating system in lowercase, a slash, and
