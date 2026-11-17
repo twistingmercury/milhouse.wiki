@@ -48,13 +48,16 @@ error: --sandbox: no sandbox named typo; the sandboxes are: large, tight
   folders.
 - **Large** lets sessions reach a fixed list of package and source hosts, and
   lets them run `docker` and `./build/build.sh` outside the sandbox, with your
-  full access. It also hides the credential folders.
+  full access. It can also write the package caches of common build tools (see
+  [Writes outside the project](#writes-outside-the-project)). It hides the
+  credential folders too.
 
 The credential folders are `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`,
 `~/.netrc`, and `~/.claude`. The hosts are `github.com`,
 `*.githubusercontent.com`, `crates.io`, `*.crates.io`, `pypi.org`,
 `files.pythonhosted.org`, `registry.npmjs.org`, `proxy.golang.org`,
-`sum.golang.org`, and `storage.googleapis.com`.
+`sum.golang.org`, `storage.googleapis.com`, `api.nuget.org`, and
+`repo.maven.apache.org`.
 
 Tight is this file:
 
@@ -93,17 +96,32 @@ use Tight.
 
 ### How the files get there
 
-Every real run checks the folder first. If `sandboxes/` or one of the shipped
-files is missing, alr adds it and prints `Added <path>` for each file. It never
-overwrites, renames, or deletes a file that's already there, so your edits
-stay. Delete `tight.json` and it comes back on the next run. To stop using a
-sandbox, stop picking it.
+alr owns `tight.json` and `large.json`. Every real run compares them with the
+copies it ships:
 
-A dry run writes nothing, so it adds nothing.
+- Missing, or the whole `sandboxes/` folder missing: alr adds the file and
+  prints `Added <path>`.
+- The same as the shipped file: nothing happens and nothing is printed.
+- Different (you edited it, or a newer alr ships a changed one): alr
+  overwrites it with the shipped file and prints `Updated <path>`. It keeps no
+  backup.
 
-Because alr never overwrites, a new alr that ships a changed `tight.json` or
-`large.json` doesn't change your copy. To get the new one, move yours aside and
-run alr again.
+So a fix to a shipped sandbox reaches you on the next run, and an edit made in
+place to `tight.json` or `large.json` doesn't survive. To tailor one, copy it
+under another name, say `my_large.json`, and pick that with
+`--sandbox my_large`. alr never touches a file with any other name.
+
+If a file can't be updated (the folder is read-only, say), alr prints
+`warning: sandbox <name>: <path>: <reason>` on stderr and the run goes on with
+the file that's there. A missing file it can't add is different: that stops the
+run with `config-unwritable`, because there's nothing to pick. A symlink at
+`tight.json` or `large.json` is replaced with the real file, and the target it
+pointed at is left alone.
+
+A dry run writes nothing. For each file a real run would change it prints
+`sandbox: <path> (added on a real run)` or
+`sandbox: <path> (updated on a real run)`. `--validate` syncs the files like a
+real run.
 
 ### Letting commands out of the sandbox
 
@@ -120,26 +138,87 @@ around it. See [Write a task file](Write-a-task-file#prompts-and-the-sandbox).
 ### Writes outside the project
 
 A sandboxed session can write inside the project and nowhere else. A tool that
-caches under your home folder fails, uv with its `~/.cache/uv` for one. Add the
-folder to `sandbox.filesystem.allowWrite` in the sandbox file, or have the task
-use a cache inside the project:
+caches under your home folder fails unless the sandbox lets it write there.
+Large does that for these folders:
+
+| Tool | Folder |
+| ---- | ------ |
+| uv | `~/.cache/uv` |
+| pip | `~/.cache/pip` |
+| npm | `~/.npm` |
+| Go modules and checksums | `~/go/pkg` |
+| Go build cache | `~/.cache/go-build` |
+| Cargo | `~/.cargo/registry` |
+| .NET | `~/.nuget/packages` |
+| Maven | `~/.m2/repository` |
+| Gradle | `~/.gradle` |
+
+I checked each one with a real sandboxed Claude Code session: the tool failed
+with a read-only file system under the old Large and worked with these
+folders. Not checked: Cargo's git dependencies (`~/.cargo/git`) and the Gradle
+plugin hosts. A writable cache has a cost: a session could poison it for later
+builds that read it. Tight writes nothing outside the project.
+
+For a tool that isn't on the list, add its folder to
+`sandbox.filesystem.allowWrite` in your own sandbox file (a copy of Large under
+another name), or have the task use a cache inside the project:
 
 ```json
 {"sandbox":{"filesystem":{"allowWrite":["~/.cache/uv"]}}}
 ```
 
+### Java builds under Large
+
+Maven and Gradle can write their caches and reach Maven Central, but they still
+fail with `407 Proxy Authentication Required`. The sandbox sends network traffic
+through a local proxy that wants a login, and the login is inside the
+`HTTPS_PROXY` variable. Most tools read it from there. Java tools don't. Hand
+it over from a small script and the builds work. This split of `HTTPS_PROXY`
+prints nothing:
+
+```sh
+rest=${HTTPS_PROXY#*//}
+creds=${rest%%@*}
+hostport=${rest##*@}
+export JVM_PROXY_USER=${creds%%:*}
+export JVM_PROXY_PASS=${creds#*:}
+export JVM_PROXY_HOST=${hostport%%:*}
+export JVM_PROXY_PORT=${hostport##*:}
+```
+
+What worked when I tried it, with Maven 3.9.9 and Gradle 9.2.1 on Java 25:
+
+- **Gradle:** pass `-Dhttp.proxyHost`, `-Dhttp.proxyPort`, `-Dhttp.proxyUser`,
+  and `-Dhttp.proxyPassword` (the same four with `https`) from those variables,
+  and run with `--no-daemon`. A Gradle too old for your JDK fails before it
+  gets that far.
+- **Maven:** use a `settings.xml` with a `<proxy>` for `http` and one for
+  `https`, whose `<username>` and `<password>` are `${env.JVM_PROXY_USER}` and
+  `${env.JVM_PROXY_PASS}`. Run `mvn -s settings.xml -Dmaven.resolver.transport=wagon`
+  with `MAVEN_OPTS` set to `-Djava.io.tmpdir=$TMPDIR` plus the same `-Dhttps.proxy*`
+  flags. The temp folder matters because Maven's console library writes a lock
+  file to `/tmp`, which is read-only in the sandbox.
+
+Put this in your task prompt, or in a script the task runs. Remember that a
+command that sets a variable inline (`VAR=value cmd`) can be refused, so
+`export` it first.
+
 ### Rules for every sandbox file
 
-alr sets three keys in the sandbox block, whatever the file says:
+alr sets four keys in the sandbox block, whatever the file says:
 
 - `sandbox.enabled`: `true`. The sandbox is on.
 - `sandbox.allowUnsandboxedCommands`: `false`. A session can't ask to run
   outside it.
 - `sandbox.failIfUnavailable`: `true`. The run stops instead of continuing
   unsandboxed.
+- `sandbox.autoAllowBashIfSandboxed`: `true`. A command that runs inside the
+  sandbox needs no approval. Nobody is there to answer a prompt in a run, and
+  since Claude Code 2.1.326 a sandboxed command waits for one unless this is on.
+  A command that leaves the sandbox still goes through `permissions.allow`.
 
 Everything else in the file goes to Claude as is, passed as `--settings` with
-`--permission-mode acceptEdits`. A hand edit can't weaken the three keys.
+`--permission-mode acceptEdits`. A hand edit can't weaken the four keys.
 
 The file has to be a JSON object, and its `sandbox` key, if it has one, has to
 be an object too. alr won't run with a file that's unreadable or breaks that

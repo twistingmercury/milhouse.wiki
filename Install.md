@@ -20,7 +20,7 @@ installing it as a uv tool, so `alr` ends up on your PATH.
 1. Check out the release tag in a clone of the repository:
 
    ```sh
-   git checkout v0.5.2
+   git checkout v0.5.3
    ```
 
 2. Build the wheel from the repository root:
@@ -30,7 +30,7 @@ installing it as a uv tool, so `alr` ends up on your PATH.
    ```
 
    The build takes its version from the newest git tag and puts the wheel in
-   `dist/`, for example `dist/alr-0.5.2-py3-none-any.whl`.
+   `dist/`, for example `dist/alr-0.5.3-py3-none-any.whl`.
 
 3. Install the wheel as a uv tool:
 
@@ -48,7 +48,7 @@ installing it as a uv tool, so `alr` ends up on your PATH.
    ```
 
    ```text
-   alr version: 0.5.2 linux/x86_64
+   alr version: 0.5.3 linux/x86_64
    ```
 
    That's the version, then your operating system and architecture.

@@ -13,7 +13,7 @@ commands.
 Task pane follows its output, and the Actions pane fills in as each task's
 actions finish.*
 
-This wiki documents alr v0.5.2.
+This wiki documents alr v0.5.3.
 
 ## Where to start
 

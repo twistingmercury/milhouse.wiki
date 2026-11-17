@@ -1,6 +1,6 @@
 # Command-line reference
 
-Every flag of `alr` v0.5.2 is here, the same as `alr --help` lists them. Run
+Every flag of `alr` v0.5.3 is here, the same as `alr --help` lists them. Run
 `alr --help` to see them on your machine.
 
 `alr` opens the full-screen view when stdin and stdout are both terminals and
@@ -150,7 +150,7 @@ See [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 ## `--version`
 
 ```text
-alr version: 0.5.2 linux/x86_64
+alr version: 0.5.3 linux/x86_64
 ```
 
 The line has the version, then the operating system in lowercase, a slash, and

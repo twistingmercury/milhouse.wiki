@@ -102,8 +102,10 @@ the text, so they can't tell whether a task is too big or in the wrong order.
 [Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
 Tasks that are already `completed` are skipped.
 
-If a real run would add or update one of alr's skills, the dry run lists it
-first, as `skill: <path> (added on a real run)`, and writes nothing.
+If a real run would add or update one of alr's sandbox files, the dry run lists
+it first, as `sandbox: <path> (added on a real run)` or
+`sandbox: <path> (updated on a real run)`. The same goes for skills, as
+`skill: <path> (added on a real run)`. A dry run writes nothing.
 
 With a sandbox, a `sandbox settings:` line names the file. With `--sandbox`,
 the line reads `sandbox settings: <path> (<name>)`. If the file is one alr ships
@@ -160,8 +162,9 @@ Things worth knowing:
   prints `error: review: <reason>` and exits 1. `--action-timeout` changes the
   10 minutes.
 - Like a real run, it adds the skills and sandbox files alr ships when they're
-  missing, and says so with `Added <path>` lines. A plain `--dry-run` only
-  reports them.
+  missing, or when they differ from the shipped copies, and says so with
+  `Added <path>` and `Updated <path>` lines. A plain `--dry-run` only reports
+  them.
 - Ctrl-C, SIGTERM, and SIGHUP (a closed terminal) stop it. They exit 130, 143,
   and 129, and the log's last line says `stopped by` and the signal. alr also
   stops everything Claude started. The one thing it can't clean up is alr itself
