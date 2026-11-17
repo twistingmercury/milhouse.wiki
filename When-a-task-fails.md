@@ -1,11 +1,13 @@
 # When a task fails
 
-A task fails when its session reports `failed`, when a session doesn't produce
-a valid result line, or when one of its own or `after_task` actions fails or
-times out (a commit is one of those actions). When that happens, alr stops the run, marks
-the task `failed`, and saves the reason. A failed `after_run` action is
-different; see [A failed after_run action](#a-failed-after_run-action). alr
-tries each task once per run and never retries on its own.
+A task fails when its session reports `failed`, when a session still has no
+valid result line after alr asks for it once, or when one of its own or
+`after_task` actions fails or times out (a commit is one of those actions). When
+that happens, alr stops the run, marks the task `failed`, and saves the reason.
+A failed `after_run` action is different; see
+[A failed after_run action](#a-failed-after_run-action). alr tries each task
+once per run and never retries on its own. The one extra try is for a dropped
+result line; see [A dropped result line](#a-dropped-result-line).
 
 ## How a failure looks
 
@@ -59,6 +61,21 @@ failure where it happened.*
 *After a run ends, Start is greyed out. Folder, Permissions, and Reset are also
 greyed out for the rest of that session. This capture predates v0.1.1 and
 shows a Commit setting in the strip, which no longer exists.*
+
+## A dropped result line
+
+Sometimes a session does the work and then forgets the result line. When a
+session exits cleanly without one, alr picks the same session back up, once, and
+asks for only that line. If the answer is a valid line, alr uses it and the run
+goes on as usual. If it isn't, the task fails with:
+
+```text
+error: loop error: task 1: Create hello.txt failed: session exited 0 but wrote no result line, even after one follow-up
+```
+
+The work may well be done, so look at the work tree before you rerun. A rerun
+is safe either way. A session that exits with an error gets no follow-up. The
+run log notes each follow-up as a `result_retry` line.
 
 ## A failed after_task action
 

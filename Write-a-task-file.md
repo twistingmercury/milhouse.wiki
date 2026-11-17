@@ -102,10 +102,11 @@ The last non-blank line of a session's output must be a JSON object with a
 {"state": "completed", "error": ""}
 ```
 
-If the result line is missing or invalid, the task fails with
-`no valid result line in session output`. A session that exits with an error
-fails the task too. If the state is `failed`, alr records the `error`
-text in the task.
+If a session exits cleanly without a valid result line, alr asks it once for
+only that line. If it still has none, the task fails with
+`session exited 0 but wrote no result line, even after one follow-up`. A
+session that exits with an error fails the task too, with no follow-up. If the
+state is `failed`, alr records the `error` text in the task.
 
 ## Rules that reject the whole file
 

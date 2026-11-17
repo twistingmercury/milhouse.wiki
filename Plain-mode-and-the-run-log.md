@@ -206,6 +206,9 @@ a real run writes:
   `--action-timeout`).
 - `task_started`: `task` (the id), `name`.
 - `session_finished`: `task`, `state`, `error` (when set), `duration`.
+- `result_retry`: `task`, `session_id`, `recovered` (`true` when the follow-up
+  gave a valid result line, `false` when it didn't). It comes before the
+  `session_finished` line for that session.
 - `action_finished`: `task`, `cmd`, `result` (`passed`, `failed`, or
   `timed_out`), `timeout`, `duration`. An `after_run` action carries
   `"task": 0`.
