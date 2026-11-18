@@ -118,7 +118,7 @@ full-screen view that opens in your terminal.
 
    ![The Run finished pop-up after a completed run](images/view-run-done.png)
 
-   *The pop-up after a completed run. This capture is from a six-task loop; your
+   *The pop-up after a completed run. This capture is from an 18-task loop; your
    run has two tasks. After it, the bottom line of the view reads
    `done in <time>`. A failed run says "Run failed" and names the failed
    task.*
