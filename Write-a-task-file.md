@@ -161,7 +161,7 @@ in `after_task`, or in the task's own `actions` when only that task needs it. A
 session can't always run a check, for example one that needs Docker or a host
 outside its sandbox, so hand those to an action. For a task whose tests pass
 both before and after (a refactor, say), see
-[A check that fails before the work and passes after](Actions#a-check-that-fails-before-the-work-and-passes-after).
+[Actions can be programs](Actions#actions-can-be-programs).
 
 ## Prompts and the sandbox
 

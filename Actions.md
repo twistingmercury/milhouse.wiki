@@ -131,18 +131,62 @@ A few more things worth knowing:
 before the `after_task:` ones. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
-## A check that fails before the work and passes after
+## Actions can be programs
 
-Tests tell you the code still works. They don't tell you the task did what you
-asked. Say the task is "flatten this function so it nests no deeper than two
-blocks". It's a refactor, so every test passes before the session starts and
-passes after it, whether or not Claude flattened anything. A task like that
-needs a check that is red on the old code and green on the new.
+An action is simply a cli command. It can be a program you wrote, a python
+script, bash script, or any other scripting language your system supports. alr
+runs it and asks one question: did it exit 0? Anything that can answer yes or no
+can sit in a task's `actions`. Claude does the work, and the action proves it. The
+proof can be as clever as you like: parse the code Claude just wrote, compare
+it with the old version, call an API, open the file the build produced. alr
+doesn't limit what a check can do. Your imagination does.
 
-alr runs any command, so the check can be a small script. I keep mine in the
-run folder, next to `tasks.yaml`, so it stays out of the commit (the
-`git reset` action already unstages that folder) and travels with the loop.
-Here's `nesting.py`, which fails when a function nests blocks too deep:
+Here's the case that made this click for me. I had Claude clean up this repo's
+own code, 18 tasks of pure refactoring: flatten a nested function, split
+another, reorder a file. Refactors don't change behaviour, so every test passed
+before the session started and after it ended, whether or not Claude had done
+anything. The tests couldn't tell me if a task was finished.
+
+So I wrote one Python script and kept it in the run folder, next to
+`tasks.yaml`. It uses `ast` to read the code and has a few subcommands:
+
+| Subcommand    | Fails unless                                        |
+| ------------- | --------------------------------------------------- |
+| `depth`       | a function nests no deeper than N blocks            |
+| `lines`       | a function is at most N lines long                  |
+| `nofor`       | a function holds no `for` loop                      |
+| `absent`      | nothing in the file is called NAME any more         |
+| `order`       | the top-level names appear in the order given       |
+| `blankbefore` | a given line is preceded by a blank line            |
+
+Each task then listed the checks that prove its own change. These are two of
+the 18, cut down to the actions:
+
+```yaml
+tasks:
+  - id: 6
+    name: Flatten the line-assembly loop in proc.py read_lines
+    prompt: |
+      ...
+    actions:
+      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/shape.py" depth src/alr/engine/proc.py read_lines 2
+      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/shape.py" nofor src/alr/engine/proc.py read_lines
+  - id: 14
+    name: Order helpers in call order in tasks.py
+    prompt: |
+      ...
+    actions:
+      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/shape.py" order src/alr/tasks.py parse_tasks parse_timeout _check_tags _root_nodes
+```
+
+Every check failed on the old code and passed once the right change was made,
+so a task only counted as done when the code really looked different. Thirty
+checks across 18 tasks cost me one script of about 140 lines. When a check
+failed, the message said exactly what was wrong, such as `read_lines nests 3
+blocks deep, the limit is 2`, and the task went red for that reason instead of
+for a vague one.
+
+You can start much smaller. This is `nesting.py`, the `depth` check on its own:
 
 ```python
 """Fail when a function nests blocks deeper than allowed.
@@ -175,9 +219,8 @@ if found > limit:
     sys.exit(f"{name} nests {found} blocks deep; the limit is {limit}")
 ```
 
-A task calls it from its own `actions`. `ALR_TASK_FILE` is the absolute path of
-`tasks.yaml`, so `dirname` of it is the run folder, and the action works from
-wherever you started `alr`:
+`ALR_TASK_FILE` is the absolute path of `tasks.yaml`, so `dirname` of it is the
+run folder, and the action works from wherever you started `alr`:
 
 ```yaml
 tasks:
@@ -192,28 +235,38 @@ tasks:
 ```
 
 The check goes first, so a session that left the function alone fails on the
-real reason, `load nests 3 blocks deep; the limit is 2`, instead of passing the
-tests and slipping through. The second line is still worth having, because
-flattening is only a win if nothing broke.
+real reason instead of slipping through on green tests. The second line is
+still worth having, because flattening is only a win if nothing broke.
+
+Where it goes from here is up to you. A few things a script can check that no
+off-the-shelf tool does for you:
+
+- **The task stayed in its lane.** Read `git diff --name-only` and fail if the
+  session touched any file the task didn't name.
+- **The public API didn't move.** Import the module before and after, compare
+  the functions and signatures, and fail on any difference.
+- **The output is byte-identical.** Run the program on a fixed input and
+  compare it with a saved golden file.
+- **Nothing got slower.** Time a benchmark and fail if it regressed more than
+  5%.
+- **The generated files are valid.** Check the migration applied, the schema
+  validates, or the docs build with no broken links.
+- **A reviewer signs off.** Call another model or a review tool and turn its
+  verdict into an exit code.
 
 Some habits that keep a check like this honest:
 
 - **Run it on the untouched code first.** If it passes before the work, it
-  proves nothing. `python3 -I run/nesting.py src/loader.py load 2` should fail
-  now and pass once the task is done.
-- **Make sure it can pass.** A check that no correct change could satisfy fails
-  every task forever. Test it against code you know is right.
+  proves nothing. It should fail now and pass once the task is done.
+- **Make sure it can pass.** Try it on a correct solution, including ones that
+  differ from what you pictured. A check that no right change could satisfy
+  fails the task every time, and the fault is yours, not Claude's.
 - **One check per action.** Several checks for one task are several entries, so
   the failure names the one that broke.
 - **Keep `-I`.** It stops Python importing a file from the current folder by
   accident. The check should only run its own script.
-- **Say the check exists in the shared prompt.** A line like "alr runs a
-  structural check after your session" tells Claude what will be judged, so it
-  doesn't have to guess.
-
-The same pattern covers anything you can ask in a script: that a function is
-gone, that a file now exists, that a heading is in a doc, that a list of names
-is in the right order. If a script can answer yes or no, it's an action.
+- **Say the checks exist in the shared prompt.** A line like "alr runs a
+  structural check after your session" tells Claude what will be judged.
 
 ## One command per action
 
