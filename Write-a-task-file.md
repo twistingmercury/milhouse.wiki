@@ -159,7 +159,9 @@ If you want the session to run a project check, put it in the task prompt. If
 you want alr to run it after the session and stop the run when it fails, put it
 in `after_task`, or in the task's own `actions` when only that task needs it. A
 session can't always run a check, for example one that needs Docker or a host
-outside its sandbox, so hand those to an action.
+outside its sandbox, so hand those to an action. For a task whose tests pass
+both before and after (a refactor, say), see
+[A check that fails before the work and passes after](Actions#a-check-that-fails-before-the-work-and-passes-after).
 
 ## Prompts and the sandbox
 

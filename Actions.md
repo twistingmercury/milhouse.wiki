@@ -131,6 +131,90 @@ A few more things worth knowing:
 before the `after_task:` ones. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
+## A check that fails before the work and passes after
+
+Tests tell you the code still works. They don't tell you the task did what you
+asked. Say the task is "flatten this function so it nests no deeper than two
+blocks". It's a refactor, so every test passes before the session starts and
+passes after it, whether or not Claude flattened anything. A task like that
+needs a check that is red on the old code and green on the new.
+
+alr runs any command, so the check can be a small script. I keep mine in the
+run folder, next to `tasks.yaml`, so it stays out of the commit (the
+`git reset` action already unstages that folder) and travels with the loop.
+Here's `nesting.py`, which fails when a function nests blocks too deep:
+
+```python
+"""Fail when a function nests blocks deeper than allowed.
+
+usage: nesting.py FILE FUNCTION MAX
+"""
+
+import ast
+import sys
+from pathlib import Path
+
+BLOCKS = (ast.If, ast.For, ast.While, ast.With, ast.Try)
+
+
+def depth(node: ast.AST) -> int:
+    deepest = 0
+    for child in ast.iter_child_nodes(node):
+        deepest = max(deepest, depth(child))
+    return deepest + isinstance(node, BLOCKS)
+
+
+path, name, limit = sys.argv[1], sys.argv[2], int(sys.argv[3])
+tree = ast.parse(Path(path).read_text())
+functions = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name]
+if not functions:
+    sys.exit(f"{name} not found in {path}")
+
+found = max(depth(statement) for statement in functions[0].body)
+if found > limit:
+    sys.exit(f"{name} nests {found} blocks deep; the limit is {limit}")
+```
+
+A task calls it from its own `actions`. `ALR_TASK_FILE` is the absolute path of
+`tasks.yaml`, so `dirname` of it is the run folder, and the action works from
+wherever you started `alr`:
+
+```yaml
+tasks:
+  - id: 1
+    name: Flatten load in loader.py
+    prompt: |
+      Make `load` in `src/loader.py` nest no deeper than two blocks. Move the
+      innermost body into a named function. Behaviour must not change.
+    actions:
+      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/nesting.py" src/loader.py load 2
+      - action: uv run pytest -n auto tests/unit
+```
+
+The check goes first, so a session that left the function alone fails on the
+real reason, `load nests 3 blocks deep; the limit is 2`, instead of passing the
+tests and slipping through. The second line is still worth having, because
+flattening is only a win if nothing broke.
+
+Some habits that keep a check like this honest:
+
+- **Run it on the untouched code first.** If it passes before the work, it
+  proves nothing. `python3 -I run/nesting.py src/loader.py load 2` should fail
+  now and pass once the task is done.
+- **Make sure it can pass.** A check that no correct change could satisfy fails
+  every task forever. Test it against code you know is right.
+- **One check per action.** Several checks for one task are several entries, so
+  the failure names the one that broke.
+- **Keep `-I`.** It stops Python importing a file from the current folder by
+  accident. The check should only run its own script.
+- **Say the check exists in the shared prompt.** A line like "alr runs a
+  structural check after your session" tells Claude what will be judged, so it
+  doesn't have to guess.
+
+The same pattern covers anything you can ask in a script: that a function is
+gone, that a file now exists, that a heading is in a doc, that a list of names
+is in the right order. If a script can answer yes or no, it's an action.
+
 ## One command per action
 
 alr doesn't mind how you write an action. `make test && git commit -am done`
