@@ -112,10 +112,15 @@ to date on its own now; see
   file is untouched. The first stderr line gives the reason.
 - `4`: an `after_run` action failed. Every task stays `completed`, and a rerun
   retries `after_run`.
-- `129`: a `--validate` stopped by SIGHUP, such as a closed terminal. A real run
-  doesn't handle SIGHUP.
+- `129`: stopped by SIGHUP, such as a closed terminal or a dropped ssh session.
 - `130`: stopped by SIGINT (Ctrl-C).
 - `143`: stopped by SIGTERM.
+
+A SIGHUP that was already ignored when alr started (`nohup` leaves it that way)
+stays ignored in plain mode, `--dry-run`, and `--validate`, so a plain run keeps
+going after its terminal closes. The full-screen view can't run without its
+terminal, so it stops on SIGHUP either way. Every stop kills the session's whole
+process group, so a closed terminal doesn't leave a Claude session running.
 
 See [When a task fails](When-a-task-fails) for a failed action.
 

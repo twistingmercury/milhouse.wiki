@@ -151,8 +151,11 @@ A second press while the stop is under way doesn't exit right away. The view
 waits up to about three seconds for the stop to finish, then exits.
 
 The view exits with the same codes as plain mode. A stop by Ctrl-C exits 130.
-A stop by SIGTERM, such as `kill` from another terminal, exits 143. Rows
-for tasks that weren't saved go back to pending.
+A stop by SIGTERM, such as `kill` from another terminal, exits 143, and a stop
+by SIGHUP, such as a closed terminal, exits 129. After a SIGTERM or SIGHUP stop
+the view closes itself, since nobody is there to dismiss the summary. Ctrl-C and
+the Stop button leave it open. Rows for tasks that weren't saved go back to
+pending.
 
 ## The summary pop-up
 

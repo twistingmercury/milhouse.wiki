@@ -169,6 +169,8 @@ Things worth knowing:
   and 129, and the log's last line says `stopped by` and the signal. alr also
   stops everything Claude started. The one thing it can't clean up is alr itself
   being killed with SIGKILL, which leaves the session running.
+- A SIGHUP that was already ignored when alr started, as `nohup` leaves it,
+  stays ignored, so the run keeps going after the terminal closes.
 
 ## The log folder
 
@@ -268,9 +270,8 @@ The stdout and stderr lines can get mixed together, so go by the time.
 - `4`: An `after_run` action failed. Every task stays `completed`, and
   `run_finished` records `"result":"run_failed"`. See
   [When a task fails](When-a-task-fails#a-failed-after_run-action).
-- `129`: A `--validate` stopped by SIGHUP, such as a closed terminal.
-- `130` or `143`: Stopped by SIGINT (Ctrl-C) or SIGTERM. `run_finished` records
-  `"result":"stopped"`.
+- `129`, `130`, or `143`: Stopped by SIGHUP (a closed terminal), SIGINT
+  (Ctrl-C), or SIGTERM. `run_finished` records `"result":"stopped"`.
 
 The full table is in [Command-line reference](Command-line-reference#exit-codes).
 
