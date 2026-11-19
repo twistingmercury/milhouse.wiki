@@ -1,8 +1,14 @@
 # Write a task file
 
 A task file is a YAML file named `tasks.yaml`. It holds one shared prompt,
-optional lists of actions, and an ordered list of tasks. alr reads it when a run
+optional lists of actions, and an ordered list of tasks. milhouse reads it when a run
 starts and saves it after each task.
+
+Give each task list its own run folder, `.milhouse/<name>/tasks.yaml` at the
+project root, where `<name>` is a short name for the work. The run folder also
+holds the logs, so one folder per list keeps them apart. You point milhouse at
+it with `milhouse -d .milhouse/<name>`. Git should ignore `.milhouse/`, so add
+it to your `.gitignore` if it isn't there.
 
 ## Shape
 
@@ -34,15 +40,15 @@ The file has exactly two top-level keys, `shared` and `tasks`.
   action has:
   - `action` (required): a shell command, run with `sh -c`.
   - `timeout` (optional): a duration such as `90s` or `10m`. It must be greater
-    than zero. alr won't take a bare number such as `30`, since it has no
+    than zero. milhouse won't take a bare number such as `30`, since it has no
     unit.
 - `after_run` (optional): a list of actions, in the same form, that run once at
   the end of a run that has no failed task.
 
 An `after_task` action runs once a task's session reports completed, and the
 task counts as done only if every action passes. If an `after_run` action
-fails, alr exits 4 and the tasks stay completed. Actions run in the folder you
-started `alr` from, and sessions never see them. [Actions](Actions) covers the
+fails, milhouse exits 4 and the tasks stay completed. Actions run in the folder you
+started `milhouse` from, and sessions never see them. [Actions](Actions) covers the
 two lists, their environment variables, and timeouts.
 
 ## The tasks
@@ -59,14 +65,14 @@ Each task has these keys:
   actions. Leaving it out and writing `actions: []` both mean none. See
   [Actions](Actions#a-tasks-own-actions).
 
-alr adds an `error` key to a task when it fails, so don't write one yourself.
+milhouse adds an `error` key to a task when it fails, so don't write one yourself.
 Any other key inside a task is refused, and the message names the task:
 
 ```text
 tasks[0] (id 1): action: unknown key; a task has only id, name, prompt, state, error, and actions
 ```
 
-That `action:` for `actions:` slip is exactly why alr refuses instead of
+That `action:` for `actions:` slip is exactly why milhouse refuses instead of
 dropping the key: dropped, the task would run with none of its checks, and the
 next save would erase the evidence.
 
@@ -102,15 +108,15 @@ The last non-blank line of a session's output must be a JSON object with a
 {"state": "completed", "error": ""}
 ```
 
-If a session exits cleanly without a valid result line, alr asks it once for
+If a session exits cleanly without a valid result line, milhouse asks it once for
 only that line. If it still has none, the task fails with
 `session exited 0 but wrote no result line, even after one follow-up`. A
 session that exits with an error fails the task too, with no follow-up. If the
-state is `failed`, alr records the `error` text in the task.
+state is `failed`, milhouse records the `error` text in the task.
 
 ## Rules that reject the whole file
 
-alr won't run a file with any of these problems, and it tells you which one:
+milhouse won't run a file with any of these problems, and it tells you which one:
 
 - A top-level key other than `shared` and `tasks`, including a top-level
   `after_task`.
@@ -125,14 +131,14 @@ alr won't run a file with any of these problems, and it tells you which one:
 - An empty `tasks` list.
 - A task `name` that spans more than one line, or that contains a control
   character. A tab is allowed. The name is passed to actions as
-  `ALR_TASK_NAME`, often used as a commit subject, and a control character
+  `MILHOUSE_TASK_NAME`, often used as a commit subject, and a control character
   would break the git call or garble the log.
 - A `timeout` that is not a duration string.
 
 Check a file without running it:
 
 ```sh
-alr -d <folder> --dry-run
+milhouse -d <folder> --dry-run
 ```
 
 The dry run checks the same rules. It prints the tasks, then one line per
@@ -141,8 +147,8 @@ own actions first, then the `after_task:` and `after_run:` lines, then
 `<folder>/tasks.yaml is valid`. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
-Want a second opinion before you run it? `alr -d <folder> --validate` does the
-dry run and then has a fresh Claude read the file with `alr-task-review`. It uses
+Want a second opinion before you run it? `milhouse -d <folder> --validate` does the
+dry run and then has a fresh Claude read the file with `milhouse-task-review`. It uses
 tokens and can take a few minutes. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#validate).
 
@@ -156,7 +162,7 @@ That usually means:
 - Steps that leave the project's own tests and linters passing.
 
 If you want the session to run a project check, put it in the task prompt. If
-you want alr to run it after the session and stop the run when it fails, put it
+you want milhouse to run it after the session and stop the run when it fails, put it
 in `after_task`, or in the task's own `actions` when only that task needs it. A
 session can't always run a check, for example one that needs Docker or a host
 outside its sandbox, so hand those to an action. For a task whose tests pass
@@ -188,51 +194,55 @@ and copy its command strings into the prompt.
 
 ## Commit and the task file
 
-alr has no commit mode, and it doesn't check whether git can see `tasks.yaml`.
+milhouse has no commit mode, and it doesn't check whether git can see `tasks.yaml`.
 A commit is just an action, and it takes whatever is in the work tree. Since
-alr rewrites the task file after every task, your commit action needs to keep
+milhouse rewrites the task file after every task, your commit action needs to keep
 `tasks.yaml` and the logs out of the commit. The commit actions I use do that
 with `git reset`; see [Actions](Actions#committing-after-each-task).
 
 ## Generate a task file with Claude Code
 
-alr comes with two skills for Claude Code:
+milhouse comes with two skills for Claude Code:
 
-- `alr-task-file` has Claude write `tasks.yaml` from a plan or a build document.
+- `milhouse-task-file` has Claude write `tasks.yaml` from a plan or a build document.
+  It saves the file as `.milhouse/<name>/tasks.yaml` unless you name another
+  place, and it tells you to add `.milhouse/` to `.gitignore` when git isn't
+  ignoring it. It never edits `.gitignore` itself.
   Every task prompt it writes ends with a `Finish:` block that tells the session
   to end with the result line.
-- `alr-task-review` has a fresh Claude read a finished task file and point out
+- `milhouse-task-review` has a fresh Claude read a finished task file and point out
   problems before you run it, such as a task that needs something a later task
-  builds. It only reports. `alr-task-file` runs it through `alr --validate` as
+  builds. It only reports. `milhouse-task-file` runs it through `milhouse --validate` as
   its last step and changes nothing because of what it says.
 
-You don't install them. Every time you start a run, alr makes sure both are in
+You don't install them. Every time you start a run, milhouse makes sure both are in
 `~/.claude/skills` (or in `$CLAUDE_CONFIG_DIR/skills` if you've set that
 variable), and it tells you when it adds or updates one:
 
 ```text
-Added /home/you/.claude/skills/alr-task-review
-Updated /home/you/.claude/skills/alr-task-file
+Added /home/you/.claude/skills/milhouse-task-review
+Updated /home/you/.claude/skills/milhouse-task-file
 ```
 
-If both are already current, it says nothing. `alr --dry-run` tells you what it
+If both are already current, it says nothing. `milhouse --dry-run` tells you what it
 would do (`skill: <path> (added on a real run)`) and writes nothing.
 
-Those two folders belong to alr. It replaces one whenever it differs from the
-copy that came with your alr, so don't edit them in place. That goes for a
-symlink or a file with one of those names too: alr warns and replaces it. To
-tailor a skill, copy it under another name. alr never touches any other folder
-in `~/.claude/skills`. If alr can't write the folder, it prints a warning and
+Those two folders belong to milhouse. It replaces one whenever it differs from the
+copy that came with your milhouse, so don't edit them in place. That goes for a
+symlink or a file with one of those names too: milhouse warns and replaces it. To
+tailor a skill, copy it under another name. milhouse never touches any other folder
+in `~/.claude/skills`. If milhouse can't write the folder, it prints a warning and
 the run goes on.
 
-Before v0.2.0 the skill was named `gralph-docs-writer`. alr doesn't touch an
-old folder by that name, so remove it yourself. `alr --install-skill` is gone as
-of v0.5.1, since alr does this on its own now.
+Before v0.2.0 the skill was named `gralph-docs-writer`, and before v0.6.0 the
+two skills were `alr-task-file` and `alr-task-review`. milhouse doesn't touch an
+old folder by any of those names, so remove them yourself. `milhouse --install-skill` is gone as
+of v0.5.1, since milhouse does this on its own now.
 
 The skill's rules don't match this page everywhere, so check the file it writes
 against this page and do a dry run before you use it:
 
-- The skill asks whether alr should commit after each task. If so, it ends
+- The skill asks whether milhouse should commit after each task. If so, it ends
   `after_task` with the commit action from [Actions](Actions). A
   `--sandbox-settings` file inside the repository needs its own `.gitignore` line or
   `git reset` path.

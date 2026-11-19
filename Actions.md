@@ -1,15 +1,15 @@
 # Actions
 
-Actions are the shell commands alr runs for you around each task: run the
+Actions are the shell commands milhouse runs for you around each task: run the
 tests, commit, push, whatever you like. They live in two lists under `shared`
 in the task file, and a task can carry a list of its own. Committing is just
-one more action. alr doesn't know or care about git, so if you want a commit
+one more action. milhouse doesn't know or care about git, so if you want a commit
 after every task, you ask for it here.
 
 The thinking behind this is in
-[ADR-026](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-026-commits-are-actions-the-task-file-has-after_task-and-after_run)
+[ADR-026](https://github.com/twistingmercury/milhouse/blob/develop/docs/design/02_architectural_decisions.md#adr-026-commits-are-actions-the-task-file-has-after_task-and-after_run)
 and, for a task's own list,
-[ADR-029](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-029-a-task-may-carry-its-own-actions-run-before-sharedafter_task).
+[ADR-029](https://github.com/twistingmercury/milhouse/blob/develop/docs/design/02_architectural_decisions.md#adr-029-a-task-may-carry-its-own-actions-run-before-sharedafter_task).
 
 ## The two lists
 
@@ -24,8 +24,8 @@ shared:
     - action: uv run pytest
       timeout: 10m
     - action: git add -A -- :/
-    - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
-    - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
+    - action: git reset -q -- "$MILHOUSE_TASK_FILE" "$MILHOUSE_LOG_DIR"
+    - action: git diff --cached --quiet || git commit -s -m "$MILHOUSE_TASK_NAME"
   after_run:
     - action: git push --dry-run
 ```
@@ -43,7 +43,7 @@ A few things worth knowing:
   don't run.
 - `after_run` runs at the end of every run that has no failed task, even one
   where every task was already done. So if an `after_run` action fails, just
-  run the folder again: alr skips the finished tasks and retries `after_run`.
+  run the folder again: milhouse skips the finished tasks and retries `after_run`.
 - Leave `after_task` out and the full-screen view asks you what it should be.
   Write `after_task: []` and it knows you want none. For `after_run`, leaving
   it out and writing `[]` mean the same thing: none.
@@ -63,8 +63,8 @@ shared:
     ...
   after_task:
     - action: git add -A -- :/
-    - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
-    - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
+    - action: git reset -q -- "$MILHOUSE_TASK_FILE" "$MILHOUSE_LOG_DIR"
+    - action: git diff --cached --quiet || git commit -s -m "$MILHOUSE_TASK_NAME"
   after_run:
     - action: git push --dry-run
 tasks:
@@ -91,7 +91,7 @@ tasks:
       - action: bats tests/build
 ```
 
-Once Claude says a task finished, alr runs the task's own actions in order,
+Once Claude says a task finished, milhouse runs the task's own actions in order,
 then `after_task` in order, as one list. The order is fixed: the task's checks
 go first because they're the ones that can say the task's work is wrong, and
 the shared list goes last so the commit is the last thing that happens. There's
@@ -107,11 +107,11 @@ A few more things worth knowing:
 - Leaving `actions` out and writing `actions: []` both mean none. There's no
   "ask me" state for a task's list, and the view doesn't edit it; it lives in
   the file.
-- A task's own actions run through `sh -c` in the folder you started `alr` from,
+- A task's own actions run through `sh -c` in the folder you started `milhouse` from,
   with the same variables and the same timeout rules as `after_task`. In the
   run log they're `action_finished` events under the task, same as always.
 - A task that's already `completed` is skipped whole, its own actions included.
-- The same command in both lists runs twice. alr doesn't compare them.
+- The same command in both lists runs twice. milhouse doesn't compare them.
 - A bad entry is refused with the task named, as in
   `tasks[0] (id 1): actions[1]: timeout: ...`, so you know which task to fix.
 - A task may have only `id`, `name`, `prompt`, `state`, `error`, and `actions`.
@@ -121,24 +121,24 @@ A few more things worth knowing:
   tasks[0] (id 1): action: unknown key; a task has only id, name, prompt, state, error, and actions
   ```
 
-  alr used to drop unknown task keys quietly, but with a per-task list that's
+  milhouse used to drop unknown task keys quietly, but with a per-task list that's
   a trap: `action:` typed for `actions:` would run the task with none of its
   checks and then erase the evidence on the next save. `after_task` or
   `after_run` on a task gets its own message, which points you at `actions`
   and `shared`.
 
-`alr --dry-run` lists a task's own actions too, as `task <id> actions:` lines
+`milhouse --dry-run` lists a task's own actions too, as `task <id> actions:` lines
 before the `after_task:` ones. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 ## Actions can be programs
 
 An action is simply a cli command. It can be a program you wrote, a python
-script, bash script, or any other scripting language your system supports. alr
+script, bash script, or any other scripting language your system supports. milhouse
 runs it and asks one question: did it exit 0? Anything that can answer yes or no
 can sit in a task's `actions`. Claude does the work, and the action proves it. The
 proof can be as clever as you like: parse the code Claude just wrote, compare
-it with the old version, call an API, open the file the build produced. alr
+it with the old version, call an API, open the file the build produced. milhouse
 doesn't limit what a check can do. Your imagination does.
 
 Here's the case that made this click for me. I had Claude clean up this repo's
@@ -150,14 +150,14 @@ anything. The tests couldn't tell me if a task was finished.
 So I wrote one Python script and kept it in the run folder, next to
 `tasks.yaml`. It uses `ast` to read the code and has a few subcommands:
 
-| Subcommand    | Fails unless                                        |
-| ------------- | --------------------------------------------------- |
-| `depth`       | a function nests no deeper than N blocks            |
-| `lines`       | a function is at most N lines long                  |
-| `nofor`       | a function holds no `for` loop                      |
-| `absent`      | nothing in the file is called NAME any more         |
-| `order`       | the top-level names appear in the order given       |
-| `blankbefore` | a given line is preceded by a blank line            |
+| Subcommand    | Fails unless                                  |
+| ------------- | --------------------------------------------- |
+| `depth`       | a function nests no deeper than N blocks      |
+| `lines`       | a function is at most N lines long            |
+| `nofor`       | a function holds no `for` loop                |
+| `absent`      | nothing in the file is called NAME any more   |
+| `order`       | the top-level names appear in the order given |
+| `blankbefore` | a given line is preceded by a blank line      |
 
 Each task then listed the checks that prove its own change. These are two of
 the 18, cut down to the actions:
@@ -169,14 +169,14 @@ tasks:
     prompt: |
       ...
     actions:
-      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/shape.py" depth src/alr/engine/proc.py read_lines 2
-      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/shape.py" nofor src/alr/engine/proc.py read_lines
+      - action: python3 -I "$(dirname "$MILHOUSE_TASK_FILE")/shape.py" depth src/milhouse/engine/proc.py read_lines 2
+      - action: python3 -I "$(dirname "$MILHOUSE_TASK_FILE")/shape.py" nofor src/milhouse/engine/proc.py read_lines
   - id: 14
     name: Order helpers in call order in tasks.py
     prompt: |
       ...
     actions:
-      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/shape.py" order src/alr/tasks.py parse_tasks parse_timeout _check_tags _root_nodes
+      - action: python3 -I "$(dirname "$MILHOUSE_TASK_FILE")/shape.py" order src/milhouse/tasks.py parse_tasks parse_timeout _check_tags _root_nodes
 ```
 
 Every check failed on the old code and passed once the right change was made,
@@ -219,8 +219,8 @@ if found > limit:
     sys.exit(f"{name} nests {found} blocks deep; the limit is {limit}")
 ```
 
-`ALR_TASK_FILE` is the absolute path of `tasks.yaml`, so `dirname` of it is the
-run folder, and the action works from wherever you started `alr`:
+`MILHOUSE_TASK_FILE` is the absolute path of `tasks.yaml`, so `dirname` of it is the
+run folder, and the action works from wherever you started `milhouse`:
 
 ```yaml
 tasks:
@@ -230,7 +230,7 @@ tasks:
       Make `load` in `src/loader.py` nest no deeper than two blocks. Move the
       innermost body into a named function. Behaviour must not change.
     actions:
-      - action: python3 -I "$(dirname "$ALR_TASK_FILE")/nesting.py" src/loader.py load 2
+      - action: python3 -I "$(dirname "$MILHOUSE_TASK_FILE")/nesting.py" src/loader.py load 2
       - action: uv run pytest -n auto tests/unit
 ```
 
@@ -265,16 +265,16 @@ Some habits that keep a check like this honest:
   the failure names the one that broke.
 - **Keep `-I`.** It stops Python importing a file from the current folder by
   accident. The check should only run its own script.
-- **Say the checks exist in the shared prompt.** A line like "alr runs a
+- **Say the checks exist in the shared prompt.** A line like "milhouse runs a
   structural check after your session" tells Claude what will be judged.
 
 ## One command per action
 
-alr doesn't mind how you write an action. `make test && git commit -am done`
+milhouse doesn't mind how you write an action. `make test && git commit -am done`
 is one action and works fine. After a few months of running loops, though,
 I'd suggest giving each command its own entry, as the example above does.
 
-The reason is what you see when something breaks. alr already runs the list in
+The reason is what you see when something breaks. milhouse already runs the list in
 order and stops at the first failure, so you lose nothing by splitting a chain.
 What you gain is that the failure names the exact command, in the task's
 reason, the status line, and the Actions pane. With a chain, it names the
@@ -289,7 +289,7 @@ not two commands, it's one step: "commit if there's anything to commit".
 
 ## Timeouts
 
-Every action has a time limit. alr uses the first of these it finds:
+Every action has a time limit. milhouse uses the first of these it finds:
 
 1. `--action-timeout <duration>` on the command line, which overrides every
    action's own timeout.
@@ -303,49 +303,49 @@ says so:
 error: loop error: task 1: Wait too long failed: action "sleep 5" timed out after 1s
 ```
 
-`alr --dry-run` prints each action's limit and where it came from. See
+`milhouse --dry-run` prints each action's limit and where it came from. See
 [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 
 ## Environment variables
 
 Your actions can use these:
 
-| Variable        | Value                           | Set for                       |
-| --------------- | ------------------------------- | ----------------------------- |
-| `ALR_TASK_FILE` | Absolute path of `tasks.yaml`   | every action                  |
-| `ALR_LOG_DIR`   | Absolute path of the log folder | every action                  |
-| `ALR_TASK_ID`   | The task's `id`                 | a task's own and `after_task` |
-| `ALR_TASK_NAME` | The task's `name`               | a task's own and `after_task` |
+| Variable             | Value                           | Set for                       |
+| -------------------- | ------------------------------- | ----------------------------- |
+| `MILHOUSE_TASK_FILE` | Absolute path of `tasks.yaml`   | every action                  |
+| `MILHOUSE_LOG_DIR`   | Absolute path of the log folder | every action                  |
+| `MILHOUSE_TASK_ID`   | The task's `id`                 | a task's own and `after_task` |
+| `MILHOUSE_TASK_NAME` | The task's `name`               | a task's own and `after_task` |
 
-Put them in double quotes, as `"$ALR_TASK_NAME"`, so the shell treats the
+Put them in double quotes, as `"$MILHOUSE_TASK_NAME"`, so the shell treats the
 value as text and never as a command. `after_run` actions don't get the two
-task variables, even if an outer alr set them.
+task variables, even if an outer milhouse set them.
 
 ## Committing after each task
 
 The three commit actions from the example are what I use. Put them last in
-`after_task`, since alr doesn't undo earlier actions when a later one fails:
+`after_task`, since milhouse doesn't undo earlier actions when a later one fails:
 
 ```yaml
 after_task:
   - action: git add -A -- :/
-  - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
-  - action: git diff --cached --quiet || git commit -s -m "$ALR_TASK_NAME"
+  - action: git reset -q -- "$MILHOUSE_TASK_FILE" "$MILHOUSE_LOG_DIR"
+  - action: git diff --cached --quiet || git commit -s -m "$MILHOUSE_TASK_NAME"
 ```
 
 The bundled skill and template write these three for you. Here's what each
 one is for:
 
 - `git add -A -- :/` stages everything from the repository root, wherever you
-  started `alr`.
-- `git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"` takes the run folder's own
-  files back out. alr rewrites `tasks.yaml` after every task and the logs hold
+  started `milhouse`.
+- `git reset -q -- "$MILHOUSE_TASK_FILE" "$MILHOUSE_LOG_DIR"` takes the run folder's own
+  files back out. milhouse rewrites `tasks.yaml` after every task and the logs hold
   every session's output, so neither belongs in a commit. This works whether
   the run folder is ignored (say, `.local/` in `.gitignore`) or not.
 - `git diff --cached --quiet ||` skips the commit when nothing is staged. A
   task that changed nothing has nothing to commit, and without this a clean
   tree would make the action fail.
-- `git commit -s -m "$ALR_TASK_NAME"` commits with the task's name as the
+- `git commit -s -m "$MILHOUSE_TASK_NAME"` commits with the task's name as the
   subject. Signing, hooks, and the message are all up to you.
 
 The run folder (`tasks.yaml` and `logs/`) has to be inside the git work tree
@@ -359,7 +359,7 @@ To commit once for the whole run instead, put the same three actions in
 
 ## Coming from commit modes and gates
 
-These are gone, with no aliases. Use one of them and alr stops with a message
+These are gone, with no aliases. Use one of them and milhouse stops with a message
 that names its replacement:
 
 | Before           | Now                                       |
@@ -377,11 +377,11 @@ For what `--commit run` used to do:
 ```yaml
 after_run:
   - action: git add -A -- :/
-  - action: git reset -q -- "$ALR_TASK_FILE" "$ALR_LOG_DIR"
-  - action: git diff --cached --quiet || git commit -s -m "alr: tasks completed"
+  - action: git reset -q -- "$MILHOUSE_TASK_FILE" "$MILHOUSE_LOG_DIR"
+  - action: git diff --cached --quiet || git commit -s -m "milhouse: tasks completed"
 ```
 
-Remember that `after_run` actions have no `ALR_TASK_ID` or `ALR_TASK_NAME`,
+Remember that `after_run` actions have no `MILHOUSE_TASK_ID` or `MILHOUSE_TASK_NAME`,
 and that by the time they run every task has already been saved as done.
 
 The run log changed too: `gate_finished` is now `action_finished`, and the
@@ -390,11 +390,11 @@ a failed commit. See [Plain mode and the run log](Plain-mode-and-the-run-log).
 
 ## Things to watch for
 
-- **alr only stops what it started.** If alr itself is killed with SIGKILL, an
+- **milhouse only stops what it started.** If milhouse itself is killed with SIGKILL, an
   action or a Claude session can keep going. Stop it with Ctrl-C or SIGTERM
-  instead, which lets alr clean up, and after a SIGKILL check nothing is still
+  instead, which lets milhouse clean up, and after a SIGKILL check nothing is still
   running before you start again.
-- **Two runs can share a work tree.** alr takes no lock, so two runs in one tree
+- **Two runs can share a work tree.** milhouse takes no lock, so two runs in one tree
   can commit each other's changes.
 - **A task doesn't get its own commit.** The commit actions take whatever is in
   the work tree at the time.

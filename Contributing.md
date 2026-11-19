@@ -1,19 +1,19 @@
 # Contributing
 
-This page is for anyone changing alr. The design documents live in the
+This page is for anyone changing milhouse. The design documents live in the
 repository, at
-[docs/design](https://github.com/twistingmercury/agentic_loop_runner/tree/develop/docs/design).
+[docs/design](https://github.com/twistingmercury/milhouse/tree/develop/docs/design).
 Start with the overview there, and read the decision records before you change
 behavior.
 
 ## Repository layout
 
-Packages under `src/alr/`:
+Packages under `src/milhouse/`:
 
 - `cli.py` and `main.py`: the command line, startup checks, and routing.
-  `main.py` is the `alr` entry point.
+  `main.py` is the `milhouse` entry point.
 - `engine/`: the run loop, actions (`engine/actions.py`), sandbox flags, and
-  result parsing. alr runs no git of its own, so nothing here commits.
+  result parsing. milhouse runs no git of its own, so nothing here commits.
   The engine never prints; it calls a front end for every process and event.
 - `plain/`: the plain-mode front end, the start and dry-run paths, and the
   report printed before a run.
@@ -39,7 +39,7 @@ Available targets:
   analyze           Runs formatting and linting
   build             Builds the wheel, then runs the e2e tests in a container
   install           Install the locally build wheel
-  uninstall         Uninstalls alr
+  uninstall         Uninstalls milhouse
 ```
 
 - `make test` runs `make analyze` first, then `uv run pytest -n auto tests/unit`.
@@ -47,21 +47,21 @@ Available targets:
 - `make build` builds the wheel with Docker, runs the unit tests and lint in the
   build image, then runs the end-to-end tests in a container against that wheel.
   The wheel ends up in `dist/`.
-- `make install` installs `dist/alr-*.whl` as a uv tool. `make uninstall`
+- `make install` installs `dist/milhouse-*.whl` as a uv tool. `make uninstall`
   removes it.
 
 There's no separate target for the end-to-end tests. They run as part of
 `make build`.
 
 For a development checkout, the README's Quick Start has the commands to sync
-dependencies and run `alr` from source.
+dependencies and run `milhouse` from source.
 
 ## Unit tests and end-to-end tests
 
 The unit tests run in-process under pytest. `make test` runs them in parallel
 with `pytest-xdist`. They use a fake `claude` placed first on `PATH`.
 
-The end-to-end tests are black-box: they run `alr` as an installed command in a
+The end-to-end tests are black-box: they run `milhouse` as an installed command in a
 container, against the built wheel, and share no code, fixtures, or helpers with
 the unit tests. So a failure there means the installed tool behaves differently,
 not that a unit test is buggy.
@@ -103,4 +103,4 @@ records each change.
 ## Related
 
 - [How the loops work](How-the-loops-work) describes how this project builds
-  itself with alr.
+  itself with milhouse.

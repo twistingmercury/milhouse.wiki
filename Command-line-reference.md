@@ -1,9 +1,9 @@
 # Command-line reference
 
-Every flag of `alr` v0.5.3 is here, the same as `alr --help` lists them. Run
-`alr --help` to see them on your machine.
+Every flag of `milhouse` v0.5.3 is here, the same as `milhouse --help` lists them. Run
+`milhouse --help` to see them on your machine.
 
-`alr` opens the full-screen view when stdin and stdout are both terminals and
+`milhouse` opens the full-screen view when stdin and stdout are both terminals and
 you haven't passed `--plain`, `--dry-run`, or `--validate`. Otherwise it prints plain text. See
 [Reading the screen](Reading-the-screen) and
 [Plain mode and the run log](Plain-mode-and-the-run-log).
@@ -32,33 +32,33 @@ out the value names, so the table adds them.
 
 - `--dir <folder>`: uses `<folder>/tasks.yaml`. Required with `--plain`,
   `--dry-run`, and `--validate`. The view asks for it if it's missing. A `<folder>/sandbox.json`
-  is not read; alr prints
+  is not read; milhouse prints
   `<folder>/sandbox.json is no longer read; pick a sandbox with --sandbox <name>`
   when it finds one.
 - `--dry-run`: checks the task file and prints a report. It doesn't
   start a session, run an action, or write anything. You can't combine it with
   `--reset-failed`. Besides checking the structure, it reads your prompts and
   commands and prints a `warning:` line for each problem it finds. It also tells
-  you which of alr's skills a real run would add or update. See
+  you which of milhouse's skills a real run would add or update. See
   [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 - `--validate`: does everything `--dry-run` does, and then, if the dry run
   printed no warning, starts a fresh Claude Code session that reads your task
-  file with the `alr-task-review` skill. It prints what Claude says, one line
+  file with the `milhouse-task-review` skill. It prints what Claude says, one line
   per finding or `NO FINDINGS`, and keeps a copy in
   `<folder>/logs/review-<timestamp>.log`. It uses tokens, and it needs `claude`
   on your PATH. What the review finds never changes the exit code. A review that
   can't run or can't finish prints `error: review: <reason>` and exits 1. Like
-  a real run, it adds the skills and sandbox files alr ships when they're
+  a real run, it adds the skills and sandbox files milhouse ships when they're
   missing. You can't combine it with `--reset-failed`. See
   [Plain mode and the run log](Plain-mode-and-the-run-log#validate).
-- `--strict`: only works with `--dry-run` or `--validate`, and alr exits 2
+- `--strict`: only works with `--dry-run` or `--validate`, and milhouse exits 2
   without one of them. Any warning makes the dry run fail with
   `error: refused: task-file-warnings` and exit 3, so you can use it as a check
   in a script. With `--validate` that also means no review. Without it,
   warnings never change the result.
 - `--sandbox <name>`: runs sessions in Claude's sandbox with the file
-  `<name>.json` from `~/.local/alr/sandboxes/`. alr ships `tight` and `large`,
-  and any other `*.json` you put there works too. alr reads the file in place
+  `<name>.json` from `~/.local/milhouse/sandboxes/`. milhouse ships `tight` and `large`,
+  and any other `*.json` you put there works too. milhouse reads the file in place
   and writes nothing to the run folder. A name with no file exits 2 and lists
   the sandboxes that exist. `yolo` and `custom` are reserved names.
 - `--sandbox-settings <path>`: runs sessions in Claude's sandbox with this
@@ -66,8 +66,8 @@ out the value names, so the table adds them.
 - `--yolo`: runs sessions with no sandbox and no permission checks.
 
 A real run needs one of `--sandbox`, `--sandbox-settings`, `--yolo`, or a
-sandbox default in `~/.local/alr/config.yaml`. Pass any two of the three flags
-and alr exits 2. In the view, a dialog asks if you give none. See
+sandbox default in `~/.local/milhouse/config.yaml`. Pass any two of the three flags
+and milhouse exits 2. In the view, a dialog asks if you give none. See
 [Permissions and the sandbox](Permissions-and-the-sandbox).
 
 - `--reset-failed`: sets every failed task back to `pending` before the run,
@@ -85,10 +85,10 @@ form of `--action-timeout`.
 ## Removed flags
 
 `--commit` and `--gate-timeout` were removed in v0.1.1, and `--install-skill`
-in v0.5.1. alr won't run with any of them and exits 2.
+in v0.5.1. milhouse won't run with any of them and exits 2.
 
 A commit is now an action in the task file; see
-[Actions](Actions#coming-from-commit-modes-and-gates). alr keeps its skills up
+[Actions](Actions#coming-from-commit-modes-and-gates). milhouse keeps its skills up
 to date on its own now; see
 [Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
 
@@ -108,7 +108,7 @@ to date on its own now; see
   with no file, or none of them (and no config default) in plain mode,
   `--reset-failed` with `--dry-run` or `--validate`, `--strict` without
   `--dry-run` or `--validate`, and a bad `--action-timeout`.
-- `3`: alr wouldn't start. Nothing ran, no run log was written, and the task
+- `3`: milhouse wouldn't start. Nothing ran, no run log was written, and the task
   file is untouched. The first stderr line gives the reason.
 - `4`: an `after_run` action failed. Every task stays `completed`, and a rerun
   retries `after_run`.
@@ -116,7 +116,7 @@ to date on its own now; see
 - `130`: stopped by SIGINT (Ctrl-C).
 - `143`: stopped by SIGTERM.
 
-A SIGHUP that was already ignored when alr started (`nohup` leaves it that way)
+A SIGHUP that was already ignored when milhouse started (`nohup` leaves it that way)
 stays ignored in plain mode, `--dry-run`, and `--validate`, so a plain run keeps
 going after its terminal closes. The full-screen view can't run without its
 terminal, so it stops on SIGHUP either way. Every stop kills the session's whole
@@ -128,7 +128,7 @@ A bad flag exits 2. A task that fails exits 1.
 
 ## Refusal reasons
 
-When alr won't start, the first stderr line looks like this:
+When milhouse won't start, the first stderr line looks like this:
 
 ```text
 error: refused: failed-tasks: fix the failed tasks and set their state to pending before running
@@ -155,7 +155,7 @@ See [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 ## `--version`
 
 ```text
-alr version: 0.5.3 linux/x86_64
+milhouse version: 0.6.0 linux/x86_64
 ```
 
 The line has the version, then the operating system in lowercase, a slash, and
@@ -164,10 +164,10 @@ shown here comes from a Linux build, and this page doesn't show macOS output.
 
 ## Related
 
-- [Install](Install) builds the wheel and checks `alr --version`.
+- [Install](Install) builds the wheel and checks `milhouse --version`.
 - [Your first run](Your-first-run) uses `-d`, `--dry-run`, and `--yolo` in order.
 - [Actions](Actions) explains `--action-timeout` and the task file's actions.
 - [Plain mode and the run log](Plain-mode-and-the-run-log) describes the output
   and the log folder.
 - The requirements behind these flags are in
-  [01_requirements.md](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/01_requirements.md).
+  [01_requirements.md](https://github.com/twistingmercury/milhouse/blob/develop/docs/design/01_requirements.md).

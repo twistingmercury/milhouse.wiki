@@ -1,10 +1,10 @@
 # Permissions and the sandbox
 
 Every real run has to say how Claude's sessions run: inside a sandbox, or
-with no sandbox and no permission checks. alr has no default, so a session
+with no sandbox and no permission checks. milhouse has no default, so a session
 never ends up unsandboxed by accident. You've got three choices:
 
-- A **sandbox** from `~/.local/alr/sandboxes/`, picked by name with
+- A **sandbox** from `~/.local/milhouse/sandboxes/`, picked by name with
   `--sandbox <name>`.
 - A **settings file** kept somewhere else, a Claude Code settings JSON file,
   with `--sandbox-settings <path>`.
@@ -12,23 +12,23 @@ never ends up unsandboxed by accident. You've got three choices:
 
 ## Sandboxes: `--sandbox <name>`
 
-A sandbox is a Claude Code settings file in `~/.local/alr/sandboxes/`. Its name
+A sandbox is a Claude Code settings file in `~/.local/milhouse/sandboxes/`. Its name
 is the file name without `.json`. `--sandbox tight` reads `tight.json`.
 
-alr ships two, `tight.json` and `large.json`. They're ordinary files, so you
+milhouse ships two, `tight.json` and `large.json`. They're ordinary files, so you
 can edit them, and you can add your own, say `my_sandbox.json`, and pick it
 with `--sandbox my_sandbox`.
 
 ```sh
-alr -d <folder> --sandbox tight
+milhouse -d <folder> --sandbox tight
 ```
 
-alr reads the file in place each time a run starts. It doesn't copy it into the
+milhouse reads the file in place each time a run starts. It doesn't copy it into the
 run folder, so an edit reaches the next run of every folder.
 
 What counts as a sandbox:
 
-- Every `*.json` file directly in `~/.local/alr/sandboxes/`. Subfolders and
+- Every `*.json` file directly in `~/.local/milhouse/sandboxes/`. Subfolders and
   dotfiles don't count.
 - A name can only have letters, digits, `-`, and `_`. A file named any other
   way isn't listed.
@@ -96,22 +96,22 @@ use Tight.
 
 ### How the files get there
 
-alr owns `tight.json` and `large.json`. Every real run compares them with the
+milhouse owns `tight.json` and `large.json`. Every real run compares them with the
 copies it ships:
 
-- Missing, or the whole `sandboxes/` folder missing: alr adds the file and
+- Missing, or the whole `sandboxes/` folder missing: milhouse adds the file and
   prints `Added <path>`.
 - The same as the shipped file: nothing happens and nothing is printed.
-- Different (you edited it, or a newer alr ships a changed one): alr
+- Different (you edited it, or a newer milhouse ships a changed one): milhouse
   overwrites it with the shipped file and prints `Updated <path>`. It keeps no
   backup.
 
 So a fix to a shipped sandbox reaches you on the next run, and an edit made in
 place to `tight.json` or `large.json` doesn't survive. To tailor one, copy it
 under another name, say `my_large.json`, and pick that with
-`--sandbox my_large`. alr never touches a file with any other name.
+`--sandbox my_large`. milhouse never touches a file with any other name.
 
-If a file can't be updated (the folder is read-only, say), alr prints
+If a file can't be updated (the folder is read-only, say), milhouse prints
 `warning: sandbox <name>: <path>: <reason>` on stderr and the run goes on with
 the file that's there. A missing file it can't add is different: that stops the
 run with `config-unwritable`, because there's nothing to pick. A symlink at
@@ -205,7 +205,7 @@ command that sets a variable inline (`VAR=value cmd`) can be refused, so
 
 ### Rules for every sandbox file
 
-alr sets four keys in the sandbox block, whatever the file says:
+milhouse sets four keys in the sandbox block, whatever the file says:
 
 - `sandbox.enabled`: `true`. The sandbox is on.
 - `sandbox.allowUnsandboxedCommands`: `false`. A session can't ask to run
@@ -221,7 +221,7 @@ Everything else in the file goes to Claude as is, passed as `--settings` with
 `--permission-mode acceptEdits`. A hand edit can't weaken the four keys.
 
 The file has to be a JSON object, and its `sandbox` key, if it has one, has to
-be an object too. alr won't run with a file that's unreadable or breaks that
+be an object too. milhouse won't run with a file that's unreadable or breaks that
 rule. It stops with `invalid-sandbox-settings`, exit 3, and names the flag and
 the file:
 
@@ -231,7 +231,7 @@ error: refused: invalid-sandbox-settings: --sandbox my_sandbox: <path>: must be 
 
 ## Your own settings file: `--sandbox-settings`
 
-For a settings file kept anywhere else, pass its path. alr reads it as it is
+For a settings file kept anywhere else, pass its path. milhouse reads it as it is
 and never writes to it. The same rules apply, and a refusal reads:
 
 ```text
@@ -257,12 +257,12 @@ Claude can then run any command and edit any file your user can, without
 asking. Only use it in a folder you trust and can restore.
 
 ```sh
-alr -d <folder> --yolo
+milhouse -d <folder> --yolo
 ```
 
 ## What the sandbox does not cover
 
-The sandbox applies to Claude's sessions only. alr runs the actions (through
+The sandbox applies to Claude's sessions only. milhouse runs the actions (through
 `sh -c`) itself, outside the sandbox and with the same access you have. A commit
 action also runs the repository's git hooks. Check the task file's actions
 before you run it. See [Actions](Actions).
@@ -270,24 +270,24 @@ before you run it. See [Actions](Actions).
 ## Where the choice comes from
 
 `--sandbox`, `--sandbox-settings`, and `--yolo` are each a complete answer, so
-any two together are a usage error, exit 2. Otherwise alr takes the first of
+any two together are a usage error, exit 2. Otherwise milhouse takes the first of
 these that applies:
 
 1. One of the three flags: that answer.
-2. The config default. `~/.local/alr/config.yaml` can name a sandbox, or
+2. The config default. `~/.local/milhouse/config.yaml` can name a sandbox, or
    `yolo`, under `defaults.sandbox.permissiveness.default`. It applies with or
    without `--dir`. A name with no file is refused as `invalid-config`.
    `custom` and `sandbox_file` are refused too: move the file into
-   `~/.local/alr/sandboxes/` and use its name as `default`.
+   `~/.local/milhouse/sandboxes/` and use its name as `default`.
 3. None of these: in plain mode the run stops with an error, exit 2. In the
    full-screen view a dialog asks.
 
-A `sandbox.json` in the run folder doesn't count. alr doesn't read it and
+A `sandbox.json` in the run folder doesn't count. milhouse doesn't read it and
 doesn't write it. A run folder with only that file, and no flag or default,
-stops with the error below. With `--dir`, alr also prints
+stops with the error below. With `--dir`, milhouse also prints
 `<folder>/sandbox.json is no longer read; pick a sandbox with --sandbox <name>`
 and leaves the file alone. To keep using it, move it into
-`~/.local/alr/sandboxes/` under a name you'll pick.
+`~/.local/milhouse/sandboxes/` under a name you'll pick.
 
 A dry run needs no choice and starts no session. If you do pass a sandbox, it
 checks the file and prints its path. See
@@ -330,7 +330,7 @@ given, `tight` does, or the first name if there's no `tight`.
 
 Next to the list, a preview shows the selected file exactly as it is on disk,
 under its path. The list is read when the dialog opens, so a file you add while
-alr is running shows up the next time you open it.
+milhouse is running shows up the next time you open it.
 
 A file the run would refuse is still listed, with the problem in parentheses
 after its name: `not valid JSON`, `sandbox is not an object`, or
@@ -359,4 +359,4 @@ shows the choice as `Permissions: sandbox (<name>)`, `sandbox (<path>)` for a
 - [Write a task file](Write-a-task-file#prompts-and-the-sandbox) says how to
   word a prompt that runs a command outside the sandbox.
 - The design is in
-  [ADR-032](https://github.com/twistingmercury/agentic_loop_runner/blob/develop/docs/design/02_architectural_decisions.md#adr-032-sandboxes-are-files-in-the-config-folder-picked-by-name).
+  [ADR-032](https://github.com/twistingmercury/milhouse/blob/develop/docs/design/02_architectural_decisions.md#adr-032-sandboxes-are-files-in-the-config-folder-picked-by-name).

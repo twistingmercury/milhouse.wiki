@@ -1,7 +1,7 @@
-# Install alr
+# Install milhouse
 
-This page walks you through building the alr wheel from the repository and
-installing it as a uv tool, so `alr` ends up on your PATH.
+This page walks you through building the milhouse wheel from the repository and
+installing it as a uv tool, so `milhouse` ends up on your PATH.
 
 ## Requirements
 
@@ -13,14 +13,14 @@ installing it as a uv tool, so `alr` ends up on your PATH.
   start it.
 - Git, but only if an action in your task file uses it, such as a commit. See
   [Actions](Actions).
-- Linux or macOS. alr uses Unix process groups, so it doesn't run on Windows.
+- Linux or macOS. milhouse uses Unix process groups, so it doesn't run on Windows.
 
 ## Steps
 
 1. Check out the release tag in a clone of the repository:
 
    ```sh
-   git checkout v0.5.3
+   git checkout v0.6.0
    ```
 
 2. Build the wheel from the repository root:
@@ -30,7 +30,7 @@ installing it as a uv tool, so `alr` ends up on your PATH.
    ```
 
    The build takes its version from the newest git tag and puts the wheel in
-   `dist/`, for example `dist/alr-0.5.3-py3-none-any.whl`.
+   `dist/`, for example `dist/milhouse-0.6.0-py3-none-any.whl`.
 
 3. Install the wheel as a uv tool:
 
@@ -38,33 +38,49 @@ installing it as a uv tool, so `alr` ends up on your PATH.
    make install
    ```
 
-   This runs `uv tool install dist/alr-*.whl --force`. Run it again any time to
+   This runs `uv tool install dist/milhouse-*.whl --force`. Run it again any time to
    replace the installed copy.
 
 4. Check the install:
 
    ```sh
-   alr --version
+   milhouse --version
    ```
 
    ```text
-   alr version: 0.5.3 linux/x86_64
+   milhouse version: 0.6.0 linux/x86_64
    ```
 
    That's the version, then your operating system and architecture.
 
-   Run `alr --help` to list every flag, or read the
+   Run `milhouse --help` to list every flag, or read the
    [Command-line reference](Command-line-reference).
 
-The first time you start a run (after the one-time setup), alr also copies its
+The first time you start a run (after the one-time setup), milhouse also copies its
 two Claude Code skills into `~/.claude/skills` and prints `Added <path>` for
 each. You don't install them
 yourself. See [Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
 
-If your shell says `alr` isn't found, uv's tool directory isn't on your PATH
+If your shell says `milhouse` isn't found, uv's tool directory isn't on your PATH
 yet. Run `uv tool update-shell` and open a new shell.
 
-To remove alr, run `make uninstall` from the repository root.
+To remove milhouse, run `make uninstall` from the repository root.
+
+## Coming from alr
+
+milhouse is what alr was called before v0.6.0, and it installs fresh, as if
+you'd never had the old tool. It doesn't read anything alr left behind, and it
+doesn't remove it either. These stay until you delete them yourself:
+
+- the installed tool: `uv tool uninstall alr`
+- the config folder `~/.local/alr`, which milhouse replaces with
+  `~/.local/milhouse` (it asks its first-run question again)
+- the skills `alr-task-file` and `alr-task-review` in `~/.claude/skills`
+- the `.alr/` run folders in your projects
+
+A task file whose actions read an `ALR_*` variable needs the new name:
+`MILHOUSE_TASK_FILE`, `MILHOUSE_LOG_DIR`, `MILHOUSE_TASK_ID`, or
+`MILHOUSE_TASK_NAME`.
 
 ## Next
 

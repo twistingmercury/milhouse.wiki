@@ -1,11 +1,11 @@
 # When a task fails
 
 A task fails when its session reports `failed`, when a session still has no
-valid result line after alr asks for it once, or when one of its own or
+valid result line after milhouse asks for it once, or when one of its own or
 `after_task` actions fails or times out (a commit is one of those actions). When
-that happens, alr stops the run, marks the task `failed`, and saves the reason.
+that happens, milhouse stops the run, marks the task `failed`, and saves the reason.
 A failed `after_run` action is different; see
-[A failed after_run action](#a-failed-after_run-action). alr tries each task
+[A failed after_run action](#a-failed-after_run-action). milhouse tries each task
 once per run and never retries on its own. The one extra try is for a dropped
 result line; see [A dropped result line](#a-dropped-result-line).
 
@@ -65,8 +65,8 @@ shows a Commit setting in the strip, which no longer exists.*
 ## A dropped result line
 
 Sometimes a session does the work and then forgets the result line. When a
-session exits cleanly without one, alr picks the same session back up, once, and
-asks for only that line. If the answer is a valid line, alr uses it and the run
+session exits cleanly without one, milhouse picks the same session back up, once, and
+asks for only that line. If the answer is a valid line, milhouse uses it and the run
 goes on as usual. If it isn't, the task fails with:
 
 ```text
@@ -85,7 +85,7 @@ and how it failed. A failed commit action reads the same way, and because each
 command is its own action, the reason names the one that failed:
 
 ```text
-error: loop error: task 2: Add the second file failed: action "git diff --cached --quiet || git commit -s -m \"$ALR_TASK_NAME\"" failed: exit status 1
+error: loop error: task 2: Add the second file failed: action "git diff --cached --quiet || git commit -s -m \"$MILHOUSE_TASK_NAME\"" failed: exit status 1
 ```
 
 The action's full output, including git's, is in `task-N.log`. Earlier actions
@@ -116,7 +116,7 @@ Start at the top and work down:
 2. The task's log, `<folder>/logs/<timestamp>/task-N.log`. It holds Claude's
    output, the action command, and the action's own output on both streams.
    For an `after_run` failure, read `task-0.log`.
-3. The task in `<folder>/tasks.yaml`. alr saves the state and the reason there:
+3. The task in `<folder>/tasks.yaml`. milhouse saves the state and the reason there:
 
    ```yaml
    - id: 1
@@ -146,7 +146,7 @@ skip a task, delete it from the file.
 
 ## Reset and run again
 
-A file with a failed task can't start a run. alr won't run it, and it prints
+A file with a failed task can't start a run. milhouse won't run it, and it prints
 every task with the failed ones marked:
 
 ```text
@@ -163,16 +163,16 @@ color codes too, which this page leaves out. The exit code is 3.
 
 To reset failed tasks, pick one of these:
 
-- Plain mode: pass `--reset-failed`. alr sets every failed task back to
+- Plain mode: pass `--reset-failed`. milhouse sets every failed task back to
   `pending` and starts the run, without asking:
 
   ```sh
-  alr -d <folder> --yolo --plain --reset-failed
+  milhouse -d <folder> --yolo --plain --reset-failed
   ```
 
-  `--reset-failed` can't be combined with `--dry-run`. alr saves the reset
+  `--reset-failed` can't be combined with `--dry-run`. milhouse saves the reset
   only after the other checks and the log folder have passed. If the save
-  fails, alr won't run it: it stops with `task-file-unwritable`, exits 3, and
+  fails, milhouse won't run it: it stops with `task-file-unwritable`, exits 3, and
   leaves the file as it was.
 
 - Full-screen view: press `r` before the run. The view asks first, then sets
@@ -185,7 +185,7 @@ session made.
 
 ## Work left in the tree
 
-A failed or stopped task leaves its changes in the work tree. alr doesn't
+A failed or stopped task leaves its changes in the work tree. milhouse doesn't
 revert them, and it doesn't touch git, so it checks nothing about the tree. Fix
 the cause, reset with `--reset-failed` if a task failed, and run again. The
 failed task's edits stay, and the next session sees them.

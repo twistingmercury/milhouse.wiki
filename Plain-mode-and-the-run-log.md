@@ -5,15 +5,15 @@ way, every real run also writes a log folder beside the task file.
 
 ## When plain mode is used
 
-alr only opens the full-screen view when stdin and stdout are both terminals.
+milhouse only opens the full-screen view when stdin and stdout are both terminals.
 If they aren't, or you pass `--plain`, you get plain mode. Piping the output is
 enough to switch:
 
 ```sh
-alr -d <folder> --yolo | tee run.out
+milhouse -d <folder> --yolo | tee run.out
 ```
 
-Plain mode needs `-d`. Leave it off and alr stops with:
+Plain mode needs `-d`. Leave it off and milhouse stops with:
 
 ```text
 error: required flag --dir not set
@@ -21,7 +21,7 @@ error: required flag --dir not set
 
 ## What plain mode prints
 
-For each pending task, alr prints the prompt the session gets, then the
+For each pending task, milhouse prints the prompt the session gets, then the
 session's output, including anything it writes to stderr. Each action gets an
 `action:` line followed by its own output. A task that's already completed gets
 one line and is skipped. A successful run prints nothing at the end.
@@ -50,7 +50,7 @@ start a session, run an action, or write anything, log folder included. You
 don't need `--yolo` or a sandbox.
 
 ```sh
-alr -d <folder> --dry-run
+milhouse -d <folder> --dry-run
 ```
 
 ```text
@@ -90,7 +90,7 @@ text it's complaining about. The checks are:
 - `inline-variable`: a prompt tells the session to run `NAME=value command`,
   which the sandbox can refuse.
 - `task-file-mentioned`: a task prompt or an action names `tasks.yaml`. An
-  action can use `$ALR_TASK_FILE` instead.
+  action can use `$MILHOUSE_TASK_FILE` instead.
 - `no-check`: a task has no actions of its own and the file has no `after_task`
   to check it.
 
@@ -98,25 +98,25 @@ A warning doesn't change the result: the dry run still ends with `is valid` and
 exits 0, and a real run never prints them. Add `--strict` to make any warning a
 failure (`error: refused: task-file-warnings`, exit 3). The checks only look at
 the text, so they can't tell whether a task is too big or in the wrong order.
-`alr-task-review` does that; see
+`milhouse-task-review` does that; see
 [Write a task file](Write-a-task-file#generate-a-task-file-with-claude-code).
 Tasks that are already `completed` are skipped.
 
-If a real run would add or update one of alr's sandbox files, the dry run lists
+If a real run would add or update one of milhouse's sandbox files, the dry run lists
 it first, as `sandbox: <path> (added on a real run)` or
 `sandbox: <path> (updated on a real run)`. The same goes for skills, as
 `skill: <path> (added on a real run)`. A dry run writes nothing.
 
 With a sandbox, a `sandbox settings:` line names the file. With `--sandbox`,
-the line reads `sandbox settings: <path> (<name>)`. If the file is one alr ships
-and it's not in `~/.local/alr/sandboxes/` yet, it reads
+the line reads `sandbox settings: <path> (<name>)`. If the file is one milhouse ships
+and it's not in `~/.local/milhouse/sandboxes/` yet, it reads
 `sandbox settings: <path> (<name>; added on a real run)`, because a real run
 would add it first. A dry run adds nothing. A `--sandbox-settings` file prints
 `sandbox settings: <path>`. With no sandbox file at all (`--yolo`, or no sandbox
 chosen), it prints `sandbox rules skipped: no sandbox settings file` instead,
 and skips the `excluded-command-wrapped` check.
 
-alr won't do a dry run for the same reasons it won't do a real one, and it runs
+milhouse won't do a dry run for the same reasons it won't do a real one, and it runs
 the same checks in the same order. If the file has a failed task, the dry run
 prints the table with the failed task marked, then
 `error: refused: failed-tasks:`, and exits 3. You won't see `is valid`.
@@ -128,10 +128,10 @@ creates nothing while it checks. The reasons are listed in
 
 `--validate` is a dry run with a review at the end. It prints everything the dry run
 prints, and when there's no warning, it asks a fresh Claude to read your task
-file with the `alr-task-review` skill.
+file with the `milhouse-task-review` skill.
 
 ```sh
-alr -d <folder> --validate
+milhouse -d <folder> --validate
 ```
 
 ```text
@@ -144,7 +144,7 @@ review log: my-run/logs/review-20261112T143822.log
 The review can take a few minutes. Claude's reply is printed as it came: one
 line per finding, or `NO FINDINGS`. A copy goes to `logs/review-<timestamp>.log`
 in the run folder (mode 600, since it's Claude's words about your project). Two
-reviews in the same second get a `-1` suffix on the second log. If alr can't
+reviews in the same second get a `-1` suffix on the second log. If milhouse can't
 write the log, it prints a `warning: review log:` line and still shows the
 reply.
 
@@ -153,7 +153,7 @@ Things worth knowing:
 - It uses tokens, and it needs `claude` on your PATH. The review session can
   only read files; it can't change anything or run commands, and its MCP tools
   are turned off. Your usual Claude settings, hooks included, still load.
-- If the dry run printed a warning, there's no review. alr prints
+- If the dry run printed a warning, there's no review. milhouse prints
   `review skipped: the dry run found problems; fix them and run again`. With
   `--strict` a warning is a refusal (exit 3), so there's no review either.
 - What the review finds never changes the exit code. It's the dry run's own.
@@ -161,15 +161,15 @@ Things worth knowing:
   non-zero exit from Claude, an empty reply, or no answer within 10 minutes)
   prints `error: review: <reason>` and exits 1. `--action-timeout` changes the
   10 minutes.
-- Like a real run, it adds the skills and sandbox files alr ships when they're
+- Like a real run, it adds the skills and sandbox files milhouse ships when they're
   missing, or when they differ from the shipped copies, and says so with
   `Added <path>` and `Updated <path>` lines. A plain `--dry-run` only reports
   them.
 - Ctrl-C, SIGTERM, and SIGHUP (a closed terminal) stop it. They exit 130, 143,
-  and 129, and the log's last line says `stopped by` and the signal. alr also
-  stops everything Claude started. The one thing it can't clean up is alr itself
+  and 129, and the log's last line says `stopped by` and the signal. milhouse also
+  stops everything Claude started. The one thing it can't clean up is milhouse itself
   being killed with SIGKILL, which leaves the session running.
-- A SIGHUP that was already ignored when alr started, as `nohup` leaves it,
+- A SIGHUP that was already ignored when milhouse started, as `nohup` leaves it,
   stays ignored, so the run keeps going after the terminal closes.
 
 ## The log folder
@@ -182,7 +182,7 @@ A real run creates a folder under `logs/` beside the task file:
 
 The timestamp is the local start time in the form `20261008T111201`. Two runs
 that start in the same second get a suffix: the second run's folder ends in
-`-1`, the third in `-2`. alr doesn't print the folder name, so list the
+`-1`, the third in `-2`. milhouse doesn't print the folder name, so list the
 `logs/` folder to find the newest run.
 
 Only you can read the folder (mode 700) and its files (mode 600), since they
@@ -192,7 +192,7 @@ Each run folder holds `run.jsonl` and one `task-N.log` for each task that ran.
 If the file has `after_run` actions, their output goes to `task-0.log`, because
 they belong to no task.
 
-If alr won't run, it writes no log. That means no run folder, and no `logs/`
+If milhouse won't run, it writes no log. That means no run folder, and no `logs/`
 folder either if the run would have had to create it.
 
 ### run.jsonl
@@ -218,7 +218,7 @@ a real run writes:
   is `completed` or `failed`.
 - `run_finished`: `result` (`completed`, `failed`, `run_failed`, or
   `stopped`). `run_failed` means an `after_run` action failed; the tasks stay
-  `completed`, `error` (when set), `exit` (the code alr returns), `duration`.
+  `completed`, `error` (when set), `exit` (the code milhouse returns), `duration`.
 
 A `run_started` line from a real run, with the path shortened to `<folder>`:
 
@@ -264,7 +264,7 @@ The stdout and stderr lines can get mixed together, so go by the time.
   which. A `--validate` review that couldn't run or finish exits 1 too.
 - `2`: A usage error, such as an unknown flag, a removed flag such as `--commit`,
   or a missing `-d` in plain mode.
-- `3`: alr wouldn't start. Nothing ran and no log was written. The first stderr
+- `3`: milhouse wouldn't start. Nothing ran and no log was written. The first stderr
   line is `error: refused: <reason>: <message>`. The reasons are listed in
   [Command-line reference](Command-line-reference#refusal-reasons).
 - `4`: An `after_run` action failed. Every task stays `completed`, and
@@ -277,10 +277,10 @@ The full table is in [Command-line reference](Command-line-reference#exit-codes)
 
 ## Commit and the log folder
 
-alr doesn't check whether git can see the task file or the `logs/` folder. A
+milhouse doesn't check whether git can see the task file or the `logs/` folder. A
 commit action takes whatever is in the work tree, and `logs/` holds the output
 of every session, so keep it out of your commits. The commit action I suggest
-unstages `$ALR_TASK_FILE` and `$ALR_LOG_DIR` for you. Having git ignore the run
+unstages `$MILHOUSE_TASK_FILE` and `$MILHOUSE_LOG_DIR` for you. Having git ignore the run
 folder, say `.local/` in `.gitignore`, works too.
 
 The run folder has to be inside the git work tree for that action, or

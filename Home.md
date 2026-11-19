@@ -1,7 +1,7 @@
-# alr: run a task list through Claude Code
+# milhouse: run a task list through Claude Code
 
-alr (Agentic Loop Runner) is a task-loop runner. You list your tasks in a
-`tasks.yaml` file, and alr hands each one to a fresh Claude Code session. You
+milhouse (Agentic Loop Runner) is a task-loop runner. You list your tasks in a
+`tasks.yaml` file, and milhouse hands each one to a fresh Claude Code session. You
 can also have it run shell commands for you, either after each task
 (`after_task`) or once at the end of the run (`after_run`). A task only counts
 as done when its own and `after_task` commands pass. A commit is just one more of those
@@ -13,7 +13,7 @@ commands.
 Task pane follows its output, and the Actions pane fills in as each task's
 actions finish.*
 
-This wiki documents alr v0.5.3.
+This wiki documents milhouse v0.5.3.
 
 ## Where to start
 

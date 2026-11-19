@@ -5,10 +5,10 @@ full-screen view that opens in your terminal.
 
 ## Before you start
 
-- alr is installed. See [Install](Install).
+- milhouse is installed. See [Install](Install).
 - The `claude` CLI is on your PATH.
 - You have a project folder for Claude to work in. Sessions and actions work in
-  the folder you start `alr` from, not in the run folder.
+  the folder you start `milhouse` from, not in the run folder.
 
 ## Steps
 
@@ -36,7 +36,7 @@ full-screen view that opens in your terminal.
        name: Create hello.txt
        prompt: |
          Create a file named hello.txt in the project folder. Its only content is one line:
-         Hello from alr
+         Hello from milhouse
 
          Check: `cat hello.txt` prints exactly that line.
      - id: 2
@@ -44,7 +44,7 @@ full-screen view that opens in your terminal.
        prompt: |
          Append the line Second line to hello.txt, after the first line.
 
-         Check: `cat hello.txt` prints two lines: Hello from alr, then Second line.
+         Check: `cat hello.txt` prints two lines: Hello from milhouse, then Second line.
    ```
 
    [Write a task file](Write-a-task-file) explains the rules for this file.
@@ -53,7 +53,7 @@ full-screen view that opens in your terminal.
    write anything:
 
    ```sh
-   alr -d my-run --dry-run
+   milhouse -d my-run --dry-run
    ```
 
    ```text
@@ -68,10 +68,10 @@ full-screen view that opens in your terminal.
 4. Pick how sessions should run. There's no default, so you need one of
    these:
 
-   - A sandbox by name. Add `--sandbox tight` to the command in step 5. alr
-     reads `~/.local/alr/sandboxes/tight.json`.
+   - A sandbox by name. Add `--sandbox tight` to the command in step 5. milhouse
+     reads `~/.local/milhouse/sandboxes/tight.json`.
    - A sandbox with your own settings file. Put it in
-     `~/.local/alr/sandboxes/` and pick it by name, or pass
+     `~/.local/milhouse/sandboxes/` and pick it by name, or pass
      `--sandbox-settings <file>`.
    - No sandbox, with no permission checks. Add `--yolo` to the command in
      step 5. Claude can run any command you can run.
@@ -85,7 +85,7 @@ full-screen view that opens in your terminal.
 
    ```sh
    cd <project-folder>
-   alr -d <path-to-my-run> --yolo
+   milhouse -d <path-to-my-run> --yolo
    ```
 
    The view opens with the run folder already filled in. Permissions reads
@@ -98,7 +98,7 @@ full-screen view that opens in your terminal.
    pane shows the one the cursor is on. This capture is from a four-task run
    with a sandbox, so its strip says `sandbox` where yours says `skip`.*
 
-6. Press `s` to start the run. alr runs both tasks in order, giving each one a
+6. Press `s` to start the run. milhouse runs both tasks in order, giving each one a
    session and then running its action. The status line above the Task pane
    shows which step is running and how long it's been going.
 
@@ -112,7 +112,7 @@ full-screen view that opens in your terminal.
    view.
 
 7. When both tasks are done, a "Run finished" pop-up appears with
-   its `Exit` button already focused. Press Enter and alr exits. (Esc dismisses
+   its `Exit` button already focused. Press Enter and milhouse exits. (Esc dismisses
    the pop-up instead, and the view stays open so you can read the result; `q`
    quits.)
 

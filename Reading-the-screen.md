@@ -1,7 +1,7 @@
 # Reading the screen
 
-The full-screen view is the default when alr runs in a terminal. It's
-keyboard-only: alr doesn't read the mouse, so use the keys shown on the menu
+The full-screen view is the default when milhouse runs in a terminal. It's
+keyboard-only: milhouse doesn't read the mouse, so use the keys shown on the menu
 buttons. The view has four parts, top to bottom: the strip, the menu row,
 the panes, and the status line.
 
@@ -52,7 +52,7 @@ is visible.
 Folder, Permissions, Reset, and Quit are also greyed out after a run ends. The
 view stays open after a failed or stopped run so you can read the result, and
 the Tasks and Task panes stay as they were. Press `q` to quit. After a completed
-run, the summary's Exit button ends alr for you.
+run, the summary's Exit button ends milhouse for you.
 
 Dialogs are where you choose and check values. The Folder and Permissions
 dialogs apply your answer when you press OK. In the Actions dialog, Add and
@@ -108,7 +108,7 @@ had nothing new to commit.*
 
 Each action line starts with the task number, then a mark, the command, and its
 time. The marks are `✔` for a passed action, `✖` for a failed action, and `⏱`
-for an action that timed out. The pane shows action results only. alr doesn't
+for an action that timed out. The pane shows action results only. milhouse doesn't
 watch git, so there are no commit hashes here; git's own output is in
 the log.
 
@@ -168,7 +168,7 @@ When the run ends, a pop-up shows the outcome and the time: `Run done in <time>`
 for a completed run, `Run failed in <time>` for a failed run, or `Run stopped
 in <time>` for a stop. A failed or stopped run also gives the reason under the
 time. The button is already focused, so Enter presses it. After a completed
-run the button says Exit and Enter ends alr with exit code 0. After a failed or
+run the button says Exit and Enter ends milhouse with exit code 0. After a failed or
 stopped run it says Close: Enter closes the pop-up and the view stays open so
 you can read the panes. Esc closes the pop-up without exiting either way.
 
