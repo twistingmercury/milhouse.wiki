@@ -56,6 +56,18 @@ There's no separate target for the end-to-end tests. They run as part of
 For a development checkout, the README's Quick Start has the commands to sync
 dependencies and run `milhouse` from source.
 
+## Build and install from source
+
+You need [uv](https://docs.astral.sh/uv/) and Docker, because `make build` runs
+the unit tests and the end-to-end tests in containers.
+
+1. Check out the tag you want in a clone of the repository, for example
+   `git checkout v0.6.1`.
+2. Run `make build`. The version comes from the newest git tag, and the wheel
+   lands in `dist/`.
+3. Run `make install` to install the wheel as a uv tool. Run it again any time to
+   replace the installed copy.
+
 ## Unit tests and end-to-end tests
 
 The unit tests run in-process under pytest. `make test` runs them in parallel

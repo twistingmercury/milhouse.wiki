@@ -17,7 +17,7 @@ This wiki documents milhouse v0.5.3.
 
 ## Where to start
 
-1. [Install](Install): build the wheel from the repository and install it.
+1. [Install](Install): install milhouse from PyPI.
 2. [Your first run](Your-first-run): run a two-task example from start to
    finish.
 3. [Write a task file](Write-a-task-file): the `tasks.yaml` format and its

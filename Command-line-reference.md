@@ -155,16 +155,17 @@ See [Plain mode and the run log](Plain-mode-and-the-run-log#dry-run).
 ## `--version`
 
 ```text
-milhouse version: 0.6.0 linux/x86_64
+milhouse version: 0.6.1 linux/x86_64
+“Everything's coming up Milhouse!”
 ```
 
-The line has the version, then the operating system in lowercase, a slash, and
+The first line has the version, then the operating system in lowercase, a slash, and
 the architecture as Python reports it, such as `x86_64` or `arm64`. The output
 shown here comes from a Linux build, and this page doesn't show macOS output.
 
 ## Related
 
-- [Install](Install) builds the wheel and checks `milhouse --version`.
+- [Install](Install) installs milhouse and checks `milhouse --version`.
 - [Your first run](Your-first-run) uses `-d`, `--dry-run`, and `--yolo` in order.
 - [Actions](Actions) explains `--action-timeout` and the task file's actions.
 - [Plain mode and the run log](Plain-mode-and-the-run-log) describes the output
