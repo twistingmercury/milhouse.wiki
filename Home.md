@@ -13,7 +13,7 @@ commands.
 Task pane follows its output, and the Actions pane fills in as each task's
 actions finish.*
 
-This wiki documents milhouse v0.5.3.
+This wiki documents milhouse v0.7.0.
 
 ## What milhouse is for
 

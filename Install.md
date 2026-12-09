@@ -33,7 +33,7 @@ This page walks you through installing milhouse from PyPI as a uv tool, so
    ```
 
    ```text
-   milhouse version: 0.6.1 linux/x86_64
+   milhouse version: 0.7.0 linux/x86_64
    “Everything's coming up Milhouse!”
    ```
 
