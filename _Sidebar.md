@@ -10,6 +10,7 @@
 - [Permissions and the sandbox](Permissions-and-the-sandbox)
 - [Plain mode and the run log](Plain-mode-and-the-run-log)
 - [Actions](Actions)
+- [Task review](Task-review)
 - [When a task fails](When-a-task-fails)
 - [Command-line reference](Command-line-reference)
 

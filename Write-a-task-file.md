@@ -44,6 +44,8 @@ The file has exactly two top-level keys, `shared` and `tasks`.
     unit.
 - `after_run` (optional): a list of actions, in the same form, that run once at
   the end of a run that has no failed task.
+- `max_task_review_rounds` (optional): a whole number of at least 1. It caps the
+  review and fix rounds for tasks that opt in. See [Task review](Task-review).
 
 An `after_task` action runs once a task's session reports completed, and the
 task counts as done only if every action passes. If an `after_run` action
@@ -64,12 +66,15 @@ Each task has these keys:
   that run after this task's session and before the shared `after_task`
   actions. Leaving it out and writing `actions: []` both mean none. See
   [Actions](Actions#a-tasks-own-actions).
+- `task_review` (optional): `true` or `false`, and `false` when left out. A task
+  that sets it to `true` gets a fresh review session after it finishes. See
+  [Task review](Task-review).
 
 milhouse adds an `error` key to a task when it fails, so don't write one yourself.
 Any other key inside a task is refused, and the message names the task:
 
 ```text
-tasks[0] (id 1): action: unknown key; a task has only id, name, prompt, state, error, and actions
+tasks[0] (id 1): action: unknown key; a task has only id, name, prompt, state, error, actions, and task_review
 ```
 
 That `action:` for `actions:` slip is exactly why milhouse refuses instead of

@@ -11,6 +11,9 @@ This page walks you through installing milhouse from PyPI as a uv tool, so
   start it.
 - Git, but only if an action in your task file uses it, such as a commit. See
   [Actions](Actions).
+- The [GitHub CLI](https://cli.github.com/) (`gh`), installed and logged in, but
+  only if you use [Task review](Task-review). That's how findings left open
+  become GitHub issues. milhouse doesn't check for `gh` at startup.
 - Linux or macOS. milhouse uses Unix process groups, so it doesn't run on Windows.
 
 ## Steps
